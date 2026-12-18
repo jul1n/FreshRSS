@@ -666,6 +666,284 @@ class FreshRSS_Entry extends Minz_Model {
 		$this->tags = $value;
 	}
 
+	private function matchesEntryDates(FreshRSS_Search $filter): bool {
+		$ok = true;
+		if ($filter->getEntryIds() !== null) {
+			$ok &= in_array($this->id, $filter->getEntryIds(), true);
+		}
+		if ($filter->getNotEntryIds() !== null) {
+			$ok &= !in_array($this->id, $filter->getNotEntryIds(), true);
+		}
+		if ($ok && $filter->getMinDate() !== null) {
+			$ok &= strnatcmp($this->id, $filter->getMinDate() . '000000') >= 0;
+		}
+		if ($ok && $filter->getNotMinDate() !== null) {
+			$ok &= strnatcmp($this->id, $filter->getNotMinDate() . '000000') < 0;
+		}
+		if ($ok && $filter->getMaxDate() !== null) {
+			$ok &= strnatcmp($this->id, $filter->getMaxDate() . '000000') <= 0;
+		}
+		if ($ok && $filter->getNotMaxDate() !== null) {
+			$ok &= strnatcmp($this->id, $filter->getNotMaxDate() . '000000') > 0;
+		}
+		return (bool)$ok;
+	}
+
+	private function matchesPublicationDates(FreshRSS_Search $filter): bool {
+		$ok = true;
+		if ($filter->getMinPubdate() !== null) {
+			$ok &= $this->date >= $filter->getMinPubdate();
+		}
+		if ($ok && $filter->getNotMinPubdate() !== null) {
+			$ok &= $this->date < $filter->getNotMinPubdate();
+		}
+		if ($ok && $filter->getMaxPubdate() !== null) {
+			$ok &= $this->date <= $filter->getMaxPubdate();
+		}
+		if ($ok && $filter->getNotMaxPubdate() !== null) {
+			$ok &= $this->date > $filter->getNotMaxPubdate();
+		}
+		return (bool)$ok;
+	}
+
+	private function matchesModificationDates(FreshRSS_Search $filter): bool {
+		$ok = true;
+		if ($filter->getMinModifiedDate() !== null) {
+			$ok &= ($this->lastModified ?? 0) >= $filter->getMinModifiedDate();
+		}
+		if ($ok && $filter->getNotMinModifiedDate() !== null) {
+			$ok &= ($this->lastModified ?? 0) < $filter->getNotMinModifiedDate();
+		}
+		if ($ok && $filter->getMaxModifiedDate() !== null) {
+			$ok &= ($this->lastModified ?? 0) <= $filter->getMaxModifiedDate();
+		}
+		if ($ok && $filter->getNotMaxModifiedDate() !== null) {
+			$ok &= ($this->lastModified ?? 0) > $filter->getNotMaxModifiedDate();
+		}
+		return (bool)$ok;
+	}
+
+	private function matchesUserDates(FreshRSS_Search $filter): bool {
+		$ok = true;
+		if ($filter->getMinUserdate() !== null) {
+			$ok &= ($this->lastUserModified ?? 0) >= $filter->getMinUserdate();
+		}
+		if ($ok && $filter->getNotMinUserdate() !== null) {
+			$ok &= ($this->lastUserModified ?? 0) < $filter->getNotMinUserdate();
+		}
+		if ($ok && $filter->getMaxUserdate() !== null) {
+			$ok &= ($this->lastUserModified ?? 0) <= $filter->getMaxUserdate();
+		}
+		if ($ok && $filter->getNotMaxUserdate() !== null) {
+			$ok &= ($this->lastUserModified ?? 0) > $filter->getNotMaxUserdate();
+		}
+		return (bool)$ok;
+	}
+
+	private function matchesScope(FreshRSS_Search $filter): bool {
+		$ok = true;
+		if ($filter->getFeedIds() !== null) {
+			$ok &= in_array($this->feedId, $filter->getFeedIds(), true);
+		}
+		if ($ok && $filter->getNotFeedIds() !== null) {
+			$ok &= !in_array($this->feedId, $filter->getNotFeedIds(), true);
+		}
+		if ($ok && $filter->getCategoryIds() !== null) {
+			$ok &= in_array($this->feed()?->categoryId(), $filter->getCategoryIds(), true);
+		}
+		if ($ok && $filter->getNotCategoryIds() !== null) {
+			$ok &= !in_array($this->feed()?->categoryId(), $filter->getNotCategoryIds(), true);
+		}
+		return (bool)$ok;
+	}
+
+	private function matchesAuthors(FreshRSS_Search $filter, FreshRSS_DatabaseDAO $databaseDao, FreshRSS_BooleanSearch $booleanSearch): bool {
+		$ok = true;
+		if ($filter->getAuthor() !== null) {
+			foreach ($filter->getAuthor() as $author) {
+				$ok &= $databaseDao::strilike(implode(';', $this->authors), $author, contains: true);
+			}
+		}
+		if ($ok && $filter->getAuthorRegex() !== null) {
+			foreach ($filter->getAuthorRegex() as $author) {
+				$ok &= $this->regexMatch($author, implode("\n", $this->authors), $booleanSearch) === 1;
+			}
+		}
+		if ($ok && $filter->getNotAuthor() !== null) {
+			foreach ($filter->getNotAuthor() as $author) {
+				$ok &= !$databaseDao::strilike(implode(';', $this->authors), $author, contains: true);
+			}
+		}
+		if ($ok && $filter->getNotAuthorRegex() !== null) {
+			foreach ($filter->getNotAuthorRegex() as $author) {
+				$ok &= $this->regexMatch($author, implode("\n", $this->authors), $booleanSearch) === 0;
+			}
+		}
+		return (bool)$ok;
+	}
+
+	private function matchesTitle(FreshRSS_Search $filter, FreshRSS_DatabaseDAO $databaseDao, FreshRSS_BooleanSearch $booleanSearch): bool {
+		$ok = true;
+		if ($filter->getIntitle() !== null) {
+			foreach ($filter->getIntitle() as $title) {
+				$ok &= $databaseDao::strilike($this->title, $title, contains: true);
+			}
+		}
+		if ($ok && $filter->getIntitleRegex() !== null) {
+			foreach ($filter->getIntitleRegex() as $title) {
+				$ok &= $this->regexMatch($title, $this->title, $booleanSearch) === 1;
+			}
+		}
+		if ($ok && $filter->getNotIntitle() !== null) {
+			foreach ($filter->getNotIntitle() as $title) {
+				$ok &= !$databaseDao::strilike($this->title, $title, contains: true);
+			}
+		}
+		if ($ok && $filter->getNotIntitleRegex() !== null) {
+			foreach ($filter->getNotIntitleRegex() as $title) {
+				$ok &= $this->regexMatch($title, $this->title, $booleanSearch) === 0;
+			}
+		}
+		return (bool)$ok;
+	}
+
+	private function matchesContent(FreshRSS_Search $filter, FreshRSS_DatabaseDAO $databaseDao, FreshRSS_BooleanSearch $booleanSearch): bool {
+		$ok = true;
+		if ($filter->getIntext() !== null) {
+			foreach ($filter->getIntext() as $content) {
+				$ok &= $databaseDao::strilike($this->content, $content, contains: true);
+			}
+		}
+		if ($ok && $filter->getIntextRegex() !== null) {
+			foreach ($filter->getIntextRegex() as $content) {
+				$ok &= $this->regexMatch($content, $this->content, $booleanSearch) === 1;
+			}
+		}
+		if ($ok && $filter->getNotIntext() !== null) {
+			foreach ($filter->getNotIntext() as $content) {
+				$ok &= !$databaseDao::strilike($this->content, $content, contains: true);
+			}
+		}
+		if ($ok && $filter->getNotIntextRegex() !== null) {
+			foreach ($filter->getNotIntextRegex() as $content) {
+				$ok &= $this->regexMatch($content, $this->content, $booleanSearch) === 0;
+			}
+		}
+		return (bool)$ok;
+	}
+
+	private function matchesTags(FreshRSS_Search $filter, FreshRSS_DatabaseDAO $databaseDao, FreshRSS_BooleanSearch $booleanSearch): bool {
+		$ok = true;
+		if ($filter->getTags() !== null) {
+			foreach ($filter->getTags() as $tag2) {
+				$found = false;
+				foreach ($this->tags as $tag1) {
+					$tag1 = ltrim($tag1, '#');
+					if ($databaseDao::strilike($tag1, $tag2, contains: false)) {
+						$found = true;
+						break;
+					}
+				}
+				$ok &= $found;
+			}
+		}
+		if ($ok && $filter->getTagsRegex() !== null) {
+			foreach ($filter->getTagsRegex() as $tag2) {
+				$found = false;
+				foreach ($this->tags as $tag1) {
+					$tag1 = ltrim($tag1, '#');
+					if ($this->regexMatch($tag2, $tag1, $booleanSearch) === 1) {
+						$found = true;
+						break;
+					}
+				}
+				$ok &= $found;
+			}
+		}
+		return (bool)$ok;
+	}
+
+	private function matchesExcludedTags(FreshRSS_Search $filter, FreshRSS_DatabaseDAO $databaseDao, FreshRSS_BooleanSearch $booleanSearch): bool {
+		$ok = true;
+		if ($filter->getNotTags() !== null) {
+			foreach ($filter->getNotTags() as $tag2) {
+				$found = false;
+				foreach ($this->tags as $tag1) {
+					$tag1 = ltrim($tag1, '#');
+					if ($databaseDao::strilike($tag1, $tag2, contains: false)) {
+						$found = true;
+						break;
+					}
+				}
+				$ok &= !$found;
+			}
+		}
+		if ($ok && $filter->getNotTagsRegex() !== null) {
+			foreach ($filter->getNotTagsRegex() as $tag2) {
+				$found = false;
+				foreach ($this->tags as $tag1) {
+					$tag1 = ltrim($tag1, '#');
+					if ($this->regexMatch($tag2, $tag1, $booleanSearch) === 1) {
+						$found = true;
+						break;
+					}
+				}
+				$ok &= !$found;
+			}
+		}
+		return (bool)$ok;
+	}
+
+	private function matchesLink(FreshRSS_Search $filter, FreshRSS_BooleanSearch $booleanSearch): bool {
+		$ok = true;
+		if ($filter->getInurl() !== null) {
+			foreach ($filter->getInurl() as $url) {
+				$ok &= stripos($this->link, $url) !== false;
+			}
+		}
+		if ($ok && $filter->getInurlRegex() !== null) {
+			foreach ($filter->getInurlRegex() as $url) {
+				$ok &= $this->regexMatch($url, $this->link, $booleanSearch) === 1;
+			}
+		}
+		if ($ok && $filter->getNotInurl() !== null) {
+			foreach ($filter->getNotInurl() as $url) {
+				$ok &= stripos($this->link, $url) === false;
+			}
+		}
+		if ($ok && $filter->getNotInurlRegex() !== null) {
+			foreach ($filter->getNotInurlRegex() as $url) {
+				$ok &= $this->regexMatch($url, $this->link, $booleanSearch) === 0;
+			}
+		}
+		return (bool)$ok;
+	}
+
+	private function matchesText(FreshRSS_Search $filter, FreshRSS_DatabaseDAO $databaseDao, FreshRSS_BooleanSearch $booleanSearch): bool {
+		$ok = true;
+		if ($filter->getSearch() !== null) {
+			foreach ($filter->getSearch() as $needle) {
+				$ok &= ($databaseDao::strilike($this->title, $needle, contains: true) || $databaseDao::strilike($this->content, $needle, contains: true));
+			}
+		}
+		if ($ok && $filter->getNotSearch() !== null) {
+			foreach ($filter->getNotSearch() as $needle) {
+				$ok &= (!$databaseDao::strilike($this->title, $needle, contains: true) && !$databaseDao::strilike($this->content, $needle, contains: true));
+			}
+		}
+		if ($ok && $filter->getSearchRegex() !== null) {
+			foreach ($filter->getSearchRegex() as $needle) {
+				$ok &= ($this->regexMatch($needle, $this->title, $booleanSearch) === 1 || $this->regexMatch($needle, $this->content, $booleanSearch) === 1);
+			}
+		}
+		if ($ok && $filter->getNotSearchRegex() !== null) {
+			foreach ($filter->getNotSearchRegex() as $needle) {
+				$ok &= ($this->regexMatch($needle, $this->title, $booleanSearch) === 0 && $this->regexMatch($needle, $this->content, $booleanSearch) === 0);
+			}
+		}
+		return (bool)$ok;
+	}
+
 	public function matches(FreshRSS_BooleanSearch $booleanSearch): bool {
 		static $databaseDao = null;
 		if (!($databaseDao instanceof FreshRSS_DatabaseDAO)) {
@@ -684,225 +962,18 @@ class FreshRSS_Entry extends Minz_Model {
 				};
 			} elseif ($filter instanceof FreshRSS_Search) {
 				// Searches are combined by OR and are not recursive
-				$ok = true;
-				if ($filter->getEntryIds() !== null) {
-					$ok &= in_array($this->id, $filter->getEntryIds(), true);
-				}
-				if ($ok && $filter->getNotEntryIds() !== null) {
-					$ok &= !in_array($this->id, $filter->getNotEntryIds(), true);
-				}
-				if ($ok && $filter->getMinDate() !== null) {
-					$ok &= strnatcmp($this->id, $filter->getMinDate() . '000000') >= 0;
-				}
-				if ($ok && $filter->getNotMinDate() !== null) {
-					$ok &= strnatcmp($this->id, $filter->getNotMinDate() . '000000') < 0;
-				}
-				if ($ok && $filter->getMaxDate() !== null) {
-					$ok &= strnatcmp($this->id, $filter->getMaxDate() . '000000') <= 0;
-				}
-				if ($ok && $filter->getNotMaxDate() !== null) {
-					$ok &= strnatcmp($this->id, $filter->getNotMaxDate() . '000000') > 0;
-				}
-				if ($ok && $filter->getMinPubdate() !== null) {
-					$ok &= $this->date >= $filter->getMinPubdate();
-				}
-				if ($ok && $filter->getNotMinPubdate() !== null) {
-					$ok &= $this->date < $filter->getNotMinPubdate();
-				}
-				if ($ok && $filter->getMaxPubdate() !== null) {
-					$ok &= $this->date <= $filter->getMaxPubdate();
-				}
-				if ($ok && $filter->getNotMaxPubdate() !== null) {
-					$ok &= $this->date > $filter->getNotMaxPubdate();
-				}
-				if ($ok && $filter->getMinModifiedDate() !== null) {
-					$ok &= ($this->lastModified ?? 0) >= $filter->getMinModifiedDate();
-				}
-				if ($ok && $filter->getNotMinModifiedDate() !== null) {
-					$ok &= ($this->lastModified ?? 0) < $filter->getNotMinModifiedDate();
-				}
-				if ($ok && $filter->getMaxModifiedDate() !== null) {
-					$ok &= ($this->lastModified ?? 0) <= $filter->getMaxModifiedDate();
-				}
-				if ($ok && $filter->getNotMaxModifiedDate() !== null) {
-					$ok &= ($this->lastModified ?? 0) > $filter->getNotMaxModifiedDate();
-				}
-				if ($ok && $filter->getMinUserdate() !== null) {
-					$ok &= ($this->lastUserModified ?? 0) >= $filter->getMinUserdate();
-				}
-				if ($ok && $filter->getNotMinUserdate() !== null) {
-					$ok &= ($this->lastUserModified ?? 0) < $filter->getNotMinUserdate();
-				}
-				if ($ok && $filter->getMaxUserdate() !== null) {
-					$ok &= ($this->lastUserModified ?? 0) <= $filter->getMaxUserdate();
-				}
-				if ($ok && $filter->getNotMaxUserdate() !== null) {
-					$ok &= ($this->lastUserModified ?? 0) > $filter->getNotMaxUserdate();
-				}
-				if ($ok && $filter->getFeedIds() !== null) {
-					$ok &= in_array($this->feedId, $filter->getFeedIds(), true);
-				}
-				if ($ok && $filter->getNotFeedIds() !== null) {
-					$ok &= !in_array($this->feedId, $filter->getNotFeedIds(), true);
-				}
-				if ($ok && $filter->getCategoryIds() !== null) {
-					$ok &= in_array($this->feed()?->categoryId(), $filter->getCategoryIds(), true);
-				}
-				if ($ok && $filter->getNotCategoryIds() !== null) {
-					$ok &= !in_array($this->feed()?->categoryId(), $filter->getNotCategoryIds(), true);
-				}
-				if ($ok && $filter->getAuthor() !== null) {
-					foreach ($filter->getAuthor() as $author) {
-						$ok &= $databaseDao::strilike(implode(';', $this->authors), $author, contains: true);
-					}
-				}
-				if ($ok && $filter->getAuthorRegex() !== null) {
-					foreach ($filter->getAuthorRegex() as $author) {
-						$ok &= $this->regexMatch($author, implode("\n", $this->authors), $booleanSearch) === 1;
-					}
-				}
-				if ($ok && $filter->getNotAuthor() !== null) {
-					foreach ($filter->getNotAuthor() as $author) {
-						$ok &= !$databaseDao::strilike(implode(';', $this->authors), $author, contains: true);
-					}
-				}
-				if ($ok && $filter->getNotAuthorRegex() !== null) {
-					foreach ($filter->getNotAuthorRegex() as $author) {
-						$ok &= $this->regexMatch($author, implode("\n", $this->authors), $booleanSearch) === 0;
-					}
-				}
-				if ($ok && $filter->getIntitle() !== null) {
-					foreach ($filter->getIntitle() as $title) {
-						$ok &= $databaseDao::strilike($this->title, $title, contains: true);
-					}
-				}
-				if ($ok && $filter->getIntitleRegex() !== null) {
-					foreach ($filter->getIntitleRegex() as $title) {
-						$ok &= $this->regexMatch($title, $this->title, $booleanSearch) === 1;
-					}
-				}
-				if ($ok && $filter->getNotIntitle() !== null) {
-					foreach ($filter->getNotIntitle() as $title) {
-						$ok &= !$databaseDao::strilike($this->title, $title, contains: true);
-					}
-				}
-				if ($ok && $filter->getNotIntitleRegex() !== null) {
-					foreach ($filter->getNotIntitleRegex() as $title) {
-						$ok &= $this->regexMatch($title, $this->title, $booleanSearch) === 0;
-					}
-				}
-				if ($ok && $filter->getIntext() !== null) {
-					foreach ($filter->getIntext() as $content) {
-						$ok &= $databaseDao::strilike($this->content, $content, contains: true);
-					}
-				}
-				if ($ok && $filter->getIntextRegex() !== null) {
-					foreach ($filter->getIntextRegex() as $content) {
-						$ok &= $this->regexMatch($content, $this->content, $booleanSearch) === 1;
-					}
-				}
-				if ($ok && $filter->getNotIntext() !== null) {
-					foreach ($filter->getNotIntext() as $content) {
-						$ok &= !$databaseDao::strilike($this->content, $content, contains: true);
-					}
-				}
-				if ($ok && $filter->getNotIntextRegex() !== null) {
-					foreach ($filter->getNotIntextRegex() as $content) {
-						$ok &= $this->regexMatch($content, $this->content, $booleanSearch) === 0;
-					}
-				}
-				if ($ok && $filter->getTags() !== null) {
-					foreach ($filter->getTags() as $tag2) {
-						$found = false;
-						foreach ($this->tags as $tag1) {
-							$tag1 = ltrim($tag1, '#');
-							if ($databaseDao::strilike($tag1, $tag2, contains: false)) {
-								$found = true;
-								break;
-							}
-						}
-						$ok &= $found;
-					}
-				}
-				if ($ok && $filter->getTagsRegex() !== null) {
-					foreach ($filter->getTagsRegex() as $tag2) {
-						$found = false;
-						foreach ($this->tags as $tag1) {
-							$tag1 = ltrim($tag1, '#');
-							if ($this->regexMatch($tag2, $tag1, $booleanSearch) === 1) {
-								$found = true;
-								break;
-							}
-						}
-						$ok &= $found;
-					}
-				}
-				if ($ok && $filter->getNotTags() !== null) {
-					foreach ($filter->getNotTags() as $tag2) {
-						$found = false;
-						foreach ($this->tags as $tag1) {
-							$tag1 = ltrim($tag1, '#');
-							if ($databaseDao::strilike($tag1, $tag2, contains: false)) {
-								$found = true;
-								break;
-							}
-						}
-						$ok &= !$found;
-					}
-				}
-				if ($ok && $filter->getNotTagsRegex() !== null) {
-					foreach ($filter->getNotTagsRegex() as $tag2) {
-						$found = false;
-						foreach ($this->tags as $tag1) {
-							$tag1 = ltrim($tag1, '#');
-							if ($this->regexMatch($tag2, $tag1, $booleanSearch) === 1) {
-								$found = true;
-								break;
-							}
-						}
-						$ok &= !$found;
-					}
-				}
-				if ($ok && $filter->getInurl() !== null) {
-					foreach ($filter->getInurl() as $url) {
-						$ok &= stripos($this->link, $url) !== false;
-					}
-				}
-				if ($ok && $filter->getInurlRegex() !== null) {
-					foreach ($filter->getInurlRegex() as $url) {
-						$ok &= $this->regexMatch($url, $this->link, $booleanSearch) === 1;
-					}
-				}
-				if ($ok && $filter->getNotInurl() !== null) {
-					foreach ($filter->getNotInurl() as $url) {
-						$ok &= stripos($this->link, $url) === false;
-					}
-				}
-				if ($ok && $filter->getNotInurlRegex() !== null) {
-					foreach ($filter->getNotInurlRegex() as $url) {
-						$ok &= $this->regexMatch($url, $this->link, $booleanSearch) === 0;
-					}
-				}
-				if ($ok && $filter->getSearch() !== null) {
-					foreach ($filter->getSearch() as $needle) {
-						$ok &= ($databaseDao::strilike($this->title, $needle, contains: true) || $databaseDao::strilike($this->content, $needle, contains: true));
-					}
-				}
-				if ($ok && $filter->getNotSearch() !== null) {
-					foreach ($filter->getNotSearch() as $needle) {
-						$ok &= (!$databaseDao::strilike($this->title, $needle, contains: true) && !$databaseDao::strilike($this->content, $needle, contains: true));
-					}
-				}
-				if ($ok && $filter->getSearchRegex() !== null) {
-					foreach ($filter->getSearchRegex() as $needle) {
-						$ok &= ($this->regexMatch($needle, $this->title, $booleanSearch) === 1 || $this->regexMatch($needle, $this->content, $booleanSearch) === 1);
-					}
-				}
-				if ($ok && $filter->getNotSearchRegex() !== null) {
-					foreach ($filter->getNotSearchRegex() as $needle) {
-						$ok &= ($this->regexMatch($needle, $this->title, $booleanSearch) === 0 && $this->regexMatch($needle, $this->content, $booleanSearch) === 0);
-					}
-				}
+				$ok = $this->matchesEntryDates($filter)
+					&& $this->matchesPublicationDates($filter)
+					&& $this->matchesModificationDates($filter)
+					&& $this->matchesUserDates($filter)
+					&& $this->matchesScope($filter)
+					&& $this->matchesAuthors($filter, $databaseDao, $booleanSearch)
+					&& $this->matchesTitle($filter, $databaseDao, $booleanSearch)
+					&& $this->matchesContent($filter, $databaseDao, $booleanSearch)
+					&& $this->matchesTags($filter, $databaseDao, $booleanSearch)
+					&& $this->matchesExcludedTags($filter, $databaseDao, $booleanSearch)
+					&& $this->matchesLink($filter, $booleanSearch)
+					&& $this->matchesText($filter, $databaseDao, $booleanSearch);
 				if ($ok) {
 					return true;
 				}

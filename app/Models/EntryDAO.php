@@ -953,6 +953,468 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 		return empty($res[0]) ? null : (string)($res[0]);
 	}
 
+	/** @param list<int|string> $values */
+	private static function sqlIds(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getEntryIds() !== null) {
+		$sub_search .= 'AND ' . $alias . 'id IN (';
+		foreach ($filter->getEntryIds() as $entry_id) {
+			$sub_search .= '?,';
+			$values[] = $entry_id;
+		}
+		$sub_search = rtrim($sub_search, ',');
+		$sub_search .= ') ';
+	}
+	if ($filter->getNotEntryIds() !== null) {
+		$sub_search .= 'AND ' . $alias . 'id NOT IN (';
+		foreach ($filter->getNotEntryIds() as $entry_id) {
+			$sub_search .= '?,';
+			$values[] = $entry_id;
+		}
+		$sub_search = rtrim($sub_search, ',');
+		$sub_search .= ') ';
+	}
+		return $sub_search;
+	}
+
+	/** @param list<int|string> $values */
+	private static function sqlDates(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getMinDate() !== null) {
+		$sub_search .= 'AND ' . $alias . 'id >= ? ';
+		$values[] = "{$filter->getMinDate()}000000";
+	}
+	if ($filter->getMaxDate() !== null) {
+		$sub_search .= 'AND ' . $alias . 'id <= ? ';
+		$values[] = "{$filter->getMaxDate()}000000";
+	}
+	if ($filter->getMinPubdate() !== null) {
+		$sub_search .= 'AND ' . $alias . 'date >= ? ';
+		$values[] = $filter->getMinPubdate();
+	}
+	if ($filter->getMaxPubdate() !== null) {
+		$sub_search .= 'AND ' . $alias . 'date <= ? ';
+		$values[] = $filter->getMaxPubdate();
+	}
+	if ($filter->getMinModifiedDate() !== null) {
+		$sub_search .= 'AND ' . $alias . '`lastModified` >= ? ';
+		$values[] = $filter->getMinModifiedDate();
+	}
+	if ($filter->getMaxModifiedDate() !== null) {
+		$sub_search .= 'AND COALESCE(' . $alias . '`lastModified`, 0) <= ? ';
+		$values[] = $filter->getMaxModifiedDate();
+	}
+	if ($filter->getMinUserdate() !== null) {
+		$sub_search .= 'AND ' . $alias . '`lastUserModified` >= ? ';
+		$values[] = $filter->getMinUserdate();
+	}
+	if ($filter->getMaxUserdate() !== null) {
+		$sub_search .= 'AND ' . $alias . '`lastUserModified` <= ? ';
+		$values[] = $filter->getMaxUserdate();
+	}
+
+	//Negation of date intervals must be combined by OR
+		return $sub_search;
+	}
+
+	/** @param list<int|string> $values */
+	private static function sqlExcludedDates(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getNotMinDate() !== null || $filter->getNotMaxDate() !== null) {
+		$sub_search .= 'AND (';
+		if ($filter->getNotMinDate() !== null) {
+			$sub_search .= $alias . 'id < ?';
+			$values[] = "{$filter->getNotMinDate()}000000";
+			if ($filter->getNotMaxDate()) {
+				$sub_search .= ' OR ';
+			}
+		}
+		if ($filter->getNotMaxDate() !== null) {
+			$sub_search .= $alias . 'id > ?';
+			$values[] = "{$filter->getNotMaxDate()}000000";
+		}
+		$sub_search .= ') ';
+	}
+	if ($filter->getNotMinPubdate() !== null || $filter->getNotMaxPubdate() !== null) {
+		$sub_search .= 'AND (';
+		if ($filter->getNotMinPubdate() !== null) {
+			$sub_search .= $alias . 'date < ?';
+			$values[] = $filter->getNotMinPubdate();
+			if ($filter->getNotMaxPubdate()) {
+				$sub_search .= ' OR ';
+			}
+		}
+		if ($filter->getNotMaxPubdate() !== null) {
+			$sub_search .= $alias . 'date > ?';
+			$values[] = $filter->getNotMaxPubdate();
+		}
+		$sub_search .= ') ';
+	}
+		return $sub_search;
+	}
+
+	/** @param list<int|string> $values */
+	private static function sqlExcludedChanges(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getNotMinModifiedDate() !== null || $filter->getNotMaxModifiedDate() !== null) {
+		$sub_search .= 'AND (';
+		if ($filter->getNotMinModifiedDate() !== null) {
+			$sub_search .= 'COALESCE(' . $alias . '`lastModified`, 0) < ?';
+			$values[] = $filter->getNotMinModifiedDate();
+			if ($filter->getNotMaxModifiedDate()) {
+				$sub_search .= ' OR ';
+			}
+		}
+		if ($filter->getNotMaxModifiedDate() !== null) {
+			$sub_search .= $alias . '`lastModified` > ?';
+			$values[] = $filter->getNotMaxModifiedDate();
+		}
+		$sub_search .= ') ';
+	}
+	if ($filter->getNotMinUserdate() !== null || $filter->getNotMaxUserdate() !== null) {
+		$sub_search .= 'AND (';
+		if ($filter->getNotMinUserdate() !== null) {
+			$sub_search .= 'COALESCE(' . $alias . '`lastUserModified`, 0) < ?';
+			$values[] = $filter->getNotMinUserdate();
+			if ($filter->getNotMaxUserdate()) {
+				$sub_search .= ' OR ';
+			}
+		}
+		if ($filter->getNotMaxUserdate() !== null) {
+			$sub_search .= $alias . '`lastUserModified` > ?';
+			$values[] = $filter->getNotMaxUserdate();
+		}
+		$sub_search .= ') ';
+	}
+		return $sub_search;
+	}
+
+	/** @param list<int|string> $values */
+	private static function sqlScope(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getFeedIds() !== null) {
+		$sub_search .= 'AND ' . $alias . 'id_feed IN (';
+		foreach ($filter->getFeedIds() as $feed_id) {
+			$sub_search .= '?,';
+			$values[] = $feed_id;
+		}
+		$sub_search = rtrim($sub_search, ',');
+		$sub_search .= ') ';
+	}
+	if ($filter->getNotFeedIds() !== null) {
+		$sub_search .= 'AND ' . $alias . 'id_feed NOT IN (';
+		foreach ($filter->getNotFeedIds() as $feed_id) {
+			$sub_search .= '?,';
+			$values[] = $feed_id;
+		}
+		$sub_search = rtrim($sub_search, ',');
+		$sub_search .= ') ';
+	}
+
+	if ($filter->getCategoryIds() !== null) {
+		$sub_search .= 'AND ' . $alias . 'id_feed IN (SELECT f.id FROM `_feed` f WHERE f.category IN (';
+		foreach ($filter->getCategoryIds() as $category_id) {
+			$sub_search .= '?,';
+			$values[] = $category_id;
+		}
+		$sub_search = rtrim($sub_search, ',');
+		$sub_search .= ')) ';
+	}
+	if ($filter->getNotCategoryIds() !== null) {
+		$sub_search .= 'AND ' . $alias . 'id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.category IN (';
+		foreach ($filter->getNotCategoryIds() as $category_id) {
+			$sub_search .= '?,';
+			$values[] = $category_id;
+		}
+		$sub_search = rtrim($sub_search, ',');
+		$sub_search .= ')) ';
+	}
+		return $sub_search;
+	}
+
+	/** @param list<int|string> $values */
+	private static function sqlLabels(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getLabelIds() !== null) {
+		foreach ($filter->getLabelIds() as $label_ids) {
+			if ($label_ids === '*') {
+				$sub_search .= 'AND EXISTS (SELECT et.id_tag FROM `_entrytag` et WHERE et.id_entry = ' . $alias . 'id) ';
+			} else {
+				$sub_search .= 'AND ' . $alias . 'id IN (SELECT et.id_entry FROM `_entrytag` et WHERE et.id_tag IN (';
+				foreach ($label_ids as $label_id) {
+					$sub_search .= '?,';
+					$values[] = $label_id;
+				}
+				$sub_search = rtrim($sub_search, ',');
+				$sub_search .= ')) ';
+			}
+		}
+	}
+	if ($filter->getNotLabelIds() !== null) {
+		foreach ($filter->getNotLabelIds() as $label_ids) {
+			if ($label_ids === '*') {
+				$sub_search .= 'AND NOT EXISTS (SELECT et.id_tag FROM `_entrytag` et WHERE et.id_entry = ' . $alias . 'id) ';
+			} else {
+				$sub_search .= 'AND ' . $alias . 'id NOT IN (SELECT et.id_entry FROM `_entrytag` et WHERE et.id_tag IN (';
+				foreach ($label_ids as $label_id) {
+					$sub_search .= '?,';
+					$values[] = $label_id;
+				}
+				$sub_search = rtrim($sub_search, ',');
+				$sub_search .= ')) ';
+			}
+		}
+	}
+
+	if ($filter->getLabelNames() !== null) {
+		foreach ($filter->getLabelNames() as $label_names) {
+			$sub_search .= 'AND ' . $alias . 'id IN (SELECT et.id_entry FROM `_entrytag` et, `_tag` t WHERE et.id_tag = t.id AND t.name IN (';
+			foreach ($label_names as $label_name) {
+				$sub_search .= '?,';
+				$values[] = $label_name;
+			}
+			$sub_search = rtrim($sub_search, ',');
+			$sub_search .= ')) ';
+		}
+	}
+	if ($filter->getNotLabelNames() !== null) {
+		foreach ($filter->getNotLabelNames() as $label_names) {
+			$sub_search .= 'AND ' . $alias . 'id NOT IN (SELECT et.id_entry FROM `_entrytag` et, `_tag` t WHERE et.id_tag = t.id AND t.name IN (';
+			foreach ($label_names as $label_name) {
+				$sub_search .= '?,';
+				$values[] = $label_name;
+			}
+			$sub_search = rtrim($sub_search, ',');
+			$sub_search .= ')) ';
+		}
+	}
+		return $sub_search;
+	}
+
+	/** @param list<int|string> $values */
+	private static function sqlAuthorTitle(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getAuthor() !== null) {
+		foreach ($filter->getAuthor() as $author) {
+			$sub_search .= 'AND ' . $alias . 'author LIKE ? ';
+			$values[] = "%{$author}%";
+		}
+	}
+	if ($filter->getAuthorRegex() !== null) {
+		foreach ($filter->getAuthorRegex() as $author) {
+			$sub_search .= 'AND ' . static::sqlRegex("REPLACE({$alias}author, ';', '\n')", $author, $values) . ' ';
+		}
+	}
+	if ($filter->getIntitle() !== null) {
+		foreach ($filter->getIntitle() as $title) {
+			$sub_search .= 'AND ' . $alias . 'title LIKE ? ';
+			$values[] = "%{$title}%";
+		}
+	}
+	if ($filter->getIntitleRegex() !== null) {
+		foreach ($filter->getIntitleRegex() as $title) {
+			$sub_search .= 'AND ' . static::sqlRegex($alias . 'title', $title, $values) . ' ';
+		}
+	}
+		return $sub_search;
+	}
+
+	/** @param list<int|string> $values */
+	private static function sqlContent(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getIntext() !== null) {
+		if (static::isCompressed()) {	// MySQL-only
+			foreach ($filter->getIntext() as $content) {
+				$sub_search .= "AND UNCOMPRESS({$alias}content_bin) LIKE ? ";
+				$values[] = "%{$content}%";
+			}
+		} else {
+			foreach ($filter->getIntext() as $content) {
+				$sub_search .= 'AND ' . $alias . 'content LIKE ? ';
+				$values[] = "%{$content}%";
+			}
+		}
+	}
+	if ($filter->getIntextRegex() !== null) {
+		if (static::isCompressed()) {	// MySQL-only
+			foreach ($filter->getIntextRegex() as $content) {
+				$sub_search .= 'AND ' . static::sqlRegex("UNCOMPRESS({$alias}content_bin)", $content, $values) . ' ';
+			}
+		} else {
+			foreach ($filter->getIntextRegex() as $content) {
+				$sub_search .= 'AND ' . static::sqlRegex($alias . 'content', $content, $values) . ' ';
+			}
+		}
+	}
+		return $sub_search;
+	}
+
+	/** @param list<int|string> $values */
+	private static function sqlTagsLink(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getTags() !== null) {
+		foreach ($filter->getTags() as $tag) {
+			$sub_search .= 'AND ' . static::sqlConcat('TRIM(' . $alias . 'tags) ', " ' #'") . ' LIKE ? ';
+			$values[] = "%{$tag} #%";
+		}
+	}
+	if ($filter->getTagsRegex() !== null) {
+		foreach ($filter->getTagsRegex() as $tag) {
+			$sub_search .= 'AND ' . static::sqlRegex("REPLACE(REPLACE({$alias}tags, ' #', '#'), '#', '\n')", $tag, $values) . ' ';
+		}
+	}
+	if ($filter->getInurl() !== null) {
+		foreach ($filter->getInurl() as $url) {
+			$sub_search .= 'AND ' . $alias . 'link LIKE ? ';
+			$values[] = "%{$url}%";
+		}
+	}
+	if ($filter->getInurlRegex() !== null) {
+		foreach ($filter->getInurlRegex() as $url) {
+			$sub_search .= 'AND ' . static::sqlRegex($alias . 'link', $url, $values) . ' ';
+		}
+	}
+		return $sub_search;
+	}
+
+	/** @param list<int|string> $values */
+	private static function sqlExcludedAuthorTitle(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getNotAuthor() !== null) {
+		foreach ($filter->getNotAuthor() as $author) {
+			$sub_search .= 'AND ' . $alias . 'author NOT LIKE ? ';
+			$values[] = "%{$author}%";
+		}
+	}
+	if ($filter->getNotAuthorRegex() !== null) {
+		foreach ($filter->getNotAuthorRegex() as $author) {
+			$sub_search .= 'AND NOT ' . static::sqlRegex("REPLACE({$alias}author, ';', '\n')", $author, $values) . ' ';
+		}
+	}
+	if ($filter->getNotIntitle() !== null) {
+		foreach ($filter->getNotIntitle() as $title) {
+			$sub_search .= 'AND ' . $alias . 'title NOT LIKE ? ';
+			$values[] = "%{$title}%";
+		}
+	}
+	if ($filter->getNotIntitleRegex() !== null) {
+		foreach ($filter->getNotIntitleRegex() as $title) {
+			$sub_search .= 'AND NOT ' . static::sqlRegex($alias . 'title', $title, $values) . ' ';
+		}
+	}
+		return $sub_search;
+	}
+
+	/** @param list<int|string> $values */
+	private static function sqlExcludedContent(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getNotIntext() !== null) {
+		if (static::isCompressed()) {	// MySQL-only
+			foreach ($filter->getNotIntext() as $content) {
+				$sub_search .= "AND UNCOMPRESS({$alias}content_bin) NOT LIKE ? ";
+				$values[] = "%{$content}%";
+			}
+		} else {
+			foreach ($filter->getNotIntext() as $content) {
+				$sub_search .= 'AND ' . $alias . 'content NOT LIKE ? ';
+				$values[] = "%{$content}%";
+			}
+		}
+	}
+	if ($filter->getNotIntextRegex() !== null) {
+		if (static::isCompressed()) {	// MySQL-only
+			foreach ($filter->getNotIntextRegex() as $content) {
+				$sub_search .= 'AND NOT ' . static::sqlRegex("UNCOMPRESS({$alias}content_bin)", $content, $values) . ' ';
+			}
+		} else {
+			foreach ($filter->getNotIntextRegex() as $content) {
+				$sub_search .= 'AND NOT ' . static::sqlRegex($alias . 'content', $content, $values) . ' ';
+			}
+		}
+	}
+		return $sub_search;
+	}
+
+	/** @param list<int|string> $values */
+	private static function sqlExcludedTagsLink(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getNotTags() !== null) {
+		foreach ($filter->getNotTags() as $tag) {
+			$sub_search .= 'AND ' . static::sqlConcat('TRIM(' . $alias . 'tags) ', " ' #'") . ' NOT LIKE ? ';
+			$values[] = "%{$tag} #%";
+		}
+	}
+	if ($filter->getNotTagsRegex() !== null) {
+		foreach ($filter->getNotTagsRegex() as $tag) {
+			$sub_search .= 'AND NOT ' . static::sqlRegex("REPLACE(REPLACE({$alias}tags, ' #', '#'), '#', '\n')", $tag, $values) . ' ';
+		}
+	}
+	if ($filter->getNotInurl() !== null) {
+		foreach ($filter->getNotInurl() as $url) {
+			$sub_search .= 'AND ' . $alias . 'link NOT LIKE ? ';
+			$values[] = "%{$url}%";
+		}
+	}
+	if ($filter->getNotInurlRegex() !== null) {
+		foreach ($filter->getNotInurlRegex() as $url) {
+			$sub_search .= 'AND NOT ' . static::sqlRegex($alias . 'link', $url, $values) . ' ';
+		}
+	}
+		return $sub_search;
+	}
+
+	/** @param list<int|string> $values */
+	private static function sqlFreeText(string $alias, FreshRSS_Search $filter, array &$values): string {
+		$sub_search = '';
+	if ($filter->getSearch() !== null) {
+		foreach ($filter->getSearch() as $search_value) {
+			if (static::isCompressed()) {	// MySQL-only
+				$sub_search .= "AND CONCAT({$alias}title, '\\n', UNCOMPRESS({$alias}content_bin)) LIKE ? ";
+				$values[] = "%{$search_value}%";
+			} else {
+				$sub_search .= 'AND (' . $alias . 'title LIKE ? OR ' . $alias . 'content LIKE ?) ';
+				$values[] = "%{$search_value}%";
+				$values[] = "%{$search_value}%";
+			}
+		}
+	}
+	if ($filter->getSearchRegex() !== null) {
+		foreach ($filter->getSearchRegex() as $search_value) {
+			if (static::isCompressed()) {	// MySQL-only
+				$sub_search .= 'AND (' . static::sqlRegex($alias . 'title', $search_value, $values) .
+					' OR ' . static::sqlRegex("UNCOMPRESS({$alias}content_bin)", $search_value, $values) . ') ';
+			} else {
+				$sub_search .= 'AND (' . static::sqlRegex($alias . 'title', $search_value, $values) .
+					' OR ' . static::sqlRegex($alias . 'content', $search_value, $values) . ') ';
+			}
+		}
+	}
+	if ($filter->getNotSearch() !== null) {
+		foreach ($filter->getNotSearch() as $search_value) {
+			if (static::isCompressed()) {	// MySQL-only
+				$sub_search .= "AND CONCAT({$alias}title, '\\n', UNCOMPRESS({$alias}content_bin)) NOT LIKE ? ";
+				$values[] = "%{$search_value}%";
+			} else {
+				$sub_search .= 'AND ' . $alias . 'title NOT LIKE ? AND ' . $alias . 'content NOT LIKE ? ';
+				$values[] = "%{$search_value}%";
+				$values[] = "%{$search_value}%";
+			}
+		}
+	}
+	if ($filter->getNotSearchRegex() !== null) {
+		foreach ($filter->getNotSearchRegex() as $search_value) {
+			if (static::isCompressed()) {	// MySQL-only
+				$sub_search .= 'AND NOT ' . static::sqlRegex($alias . 'title', $search_value, $values) .
+					' AND NOT ' . static::sqlRegex("UNCOMPRESS({$alias}content_bin)", $search_value, $values) . ' ';
+			} else {
+				$sub_search .= 'AND NOT ' . static::sqlRegex($alias . 'title', $search_value, $values) .
+					' AND NOT ' . static::sqlRegex($alias . 'content', $search_value, $values) . ' ';
+			}
+		}
+	}
+		return $sub_search;
+	}
+
 	/** @return array{0:list<int|string>,1:string} */
 	public static function sqlBooleanSearch(string $alias, FreshRSS_BooleanSearch $filters, int $level = 0): array {
 		$search = '';
@@ -982,396 +1444,19 @@ class FreshRSS_EntryDAO extends Minz_ModelPdo {
 			}
 			// Searches are combined by OR and are not recursive
 			$sub_search = '';
-			if ($filter->getEntryIds() !== null) {
-				$sub_search .= 'AND ' . $alias . 'id IN (';
-				foreach ($filter->getEntryIds() as $entry_id) {
-					$sub_search .= '?,';
-					$values[] = $entry_id;
-				}
-				$sub_search = rtrim($sub_search, ',');
-				$sub_search .= ') ';
-			}
-			if ($filter->getNotEntryIds() !== null) {
-				$sub_search .= 'AND ' . $alias . 'id NOT IN (';
-				foreach ($filter->getNotEntryIds() as $entry_id) {
-					$sub_search .= '?,';
-					$values[] = $entry_id;
-				}
-				$sub_search = rtrim($sub_search, ',');
-				$sub_search .= ') ';
-			}
-
-			if ($filter->getMinDate() !== null) {
-				$sub_search .= 'AND ' . $alias . 'id >= ? ';
-				$values[] = "{$filter->getMinDate()}000000";
-			}
-			if ($filter->getMaxDate() !== null) {
-				$sub_search .= 'AND ' . $alias . 'id <= ? ';
-				$values[] = "{$filter->getMaxDate()}000000";
-			}
-			if ($filter->getMinPubdate() !== null) {
-				$sub_search .= 'AND ' . $alias . 'date >= ? ';
-				$values[] = $filter->getMinPubdate();
-			}
-			if ($filter->getMaxPubdate() !== null) {
-				$sub_search .= 'AND ' . $alias . 'date <= ? ';
-				$values[] = $filter->getMaxPubdate();
-			}
-			if ($filter->getMinModifiedDate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastModified` >= ? ';
-				$values[] = $filter->getMinModifiedDate();
-			}
-			if ($filter->getMaxModifiedDate() !== null) {
-				$sub_search .= 'AND COALESCE(' . $alias . '`lastModified`, 0) <= ? ';
-				$values[] = $filter->getMaxModifiedDate();
-			}
-			if ($filter->getMinUserdate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastUserModified` >= ? ';
-				$values[] = $filter->getMinUserdate();
-			}
-			if ($filter->getMaxUserdate() !== null) {
-				$sub_search .= 'AND ' . $alias . '`lastUserModified` <= ? ';
-				$values[] = $filter->getMaxUserdate();
-			}
-
-			//Negation of date intervals must be combined by OR
-			if ($filter->getNotMinDate() !== null || $filter->getNotMaxDate() !== null) {
-				$sub_search .= 'AND (';
-				if ($filter->getNotMinDate() !== null) {
-					$sub_search .= $alias . 'id < ?';
-					$values[] = "{$filter->getNotMinDate()}000000";
-					if ($filter->getNotMaxDate()) {
-						$sub_search .= ' OR ';
-					}
-				}
-				if ($filter->getNotMaxDate() !== null) {
-					$sub_search .= $alias . 'id > ?';
-					$values[] = "{$filter->getNotMaxDate()}000000";
-				}
-				$sub_search .= ') ';
-			}
-			if ($filter->getNotMinPubdate() !== null || $filter->getNotMaxPubdate() !== null) {
-				$sub_search .= 'AND (';
-				if ($filter->getNotMinPubdate() !== null) {
-					$sub_search .= $alias . 'date < ?';
-					$values[] = $filter->getNotMinPubdate();
-					if ($filter->getNotMaxPubdate()) {
-						$sub_search .= ' OR ';
-					}
-				}
-				if ($filter->getNotMaxPubdate() !== null) {
-					$sub_search .= $alias . 'date > ?';
-					$values[] = $filter->getNotMaxPubdate();
-				}
-				$sub_search .= ') ';
-			}
-			if ($filter->getNotMinModifiedDate() !== null || $filter->getNotMaxModifiedDate() !== null) {
-				$sub_search .= 'AND (';
-				if ($filter->getNotMinModifiedDate() !== null) {
-					$sub_search .= 'COALESCE(' . $alias . '`lastModified`, 0) < ?';
-					$values[] = $filter->getNotMinModifiedDate();
-					if ($filter->getNotMaxModifiedDate()) {
-						$sub_search .= ' OR ';
-					}
-				}
-				if ($filter->getNotMaxModifiedDate() !== null) {
-					$sub_search .= $alias . '`lastModified` > ?';
-					$values[] = $filter->getNotMaxModifiedDate();
-				}
-				$sub_search .= ') ';
-			}
-			if ($filter->getNotMinUserdate() !== null || $filter->getNotMaxUserdate() !== null) {
-				$sub_search .= 'AND (';
-				if ($filter->getNotMinUserdate() !== null) {
-					$sub_search .= 'COALESCE(' . $alias . '`lastUserModified`, 0) < ?';
-					$values[] = $filter->getNotMinUserdate();
-					if ($filter->getNotMaxUserdate()) {
-						$sub_search .= ' OR ';
-					}
-				}
-				if ($filter->getNotMaxUserdate() !== null) {
-					$sub_search .= $alias . '`lastUserModified` > ?';
-					$values[] = $filter->getNotMaxUserdate();
-				}
-				$sub_search .= ') ';
-			}
-
-			if ($filter->getFeedIds() !== null) {
-				$sub_search .= 'AND ' . $alias . 'id_feed IN (';
-				foreach ($filter->getFeedIds() as $feed_id) {
-					$sub_search .= '?,';
-					$values[] = $feed_id;
-				}
-				$sub_search = rtrim($sub_search, ',');
-				$sub_search .= ') ';
-			}
-			if ($filter->getNotFeedIds() !== null) {
-				$sub_search .= 'AND ' . $alias . 'id_feed NOT IN (';
-				foreach ($filter->getNotFeedIds() as $feed_id) {
-					$sub_search .= '?,';
-					$values[] = $feed_id;
-				}
-				$sub_search = rtrim($sub_search, ',');
-				$sub_search .= ') ';
-			}
-
-			if ($filter->getCategoryIds() !== null) {
-				$sub_search .= 'AND ' . $alias . 'id_feed IN (SELECT f.id FROM `_feed` f WHERE f.category IN (';
-				foreach ($filter->getCategoryIds() as $category_id) {
-					$sub_search .= '?,';
-					$values[] = $category_id;
-				}
-				$sub_search = rtrim($sub_search, ',');
-				$sub_search .= ')) ';
-			}
-			if ($filter->getNotCategoryIds() !== null) {
-				$sub_search .= 'AND ' . $alias . 'id_feed NOT IN (SELECT f.id FROM `_feed` f WHERE f.category IN (';
-				foreach ($filter->getNotCategoryIds() as $category_id) {
-					$sub_search .= '?,';
-					$values[] = $category_id;
-				}
-				$sub_search = rtrim($sub_search, ',');
-				$sub_search .= ')) ';
-			}
-
-			if ($filter->getLabelIds() !== null) {
-				foreach ($filter->getLabelIds() as $label_ids) {
-					if ($label_ids === '*') {
-						$sub_search .= 'AND EXISTS (SELECT et.id_tag FROM `_entrytag` et WHERE et.id_entry = ' . $alias . 'id) ';
-					} else {
-						$sub_search .= 'AND ' . $alias . 'id IN (SELECT et.id_entry FROM `_entrytag` et WHERE et.id_tag IN (';
-						foreach ($label_ids as $label_id) {
-							$sub_search .= '?,';
-							$values[] = $label_id;
-						}
-						$sub_search = rtrim($sub_search, ',');
-						$sub_search .= ')) ';
-					}
-				}
-			}
-			if ($filter->getNotLabelIds() !== null) {
-				foreach ($filter->getNotLabelIds() as $label_ids) {
-					if ($label_ids === '*') {
-						$sub_search .= 'AND NOT EXISTS (SELECT et.id_tag FROM `_entrytag` et WHERE et.id_entry = ' . $alias . 'id) ';
-					} else {
-						$sub_search .= 'AND ' . $alias . 'id NOT IN (SELECT et.id_entry FROM `_entrytag` et WHERE et.id_tag IN (';
-						foreach ($label_ids as $label_id) {
-							$sub_search .= '?,';
-							$values[] = $label_id;
-						}
-						$sub_search = rtrim($sub_search, ',');
-						$sub_search .= ')) ';
-					}
-				}
-			}
-
-			if ($filter->getLabelNames() !== null) {
-				foreach ($filter->getLabelNames() as $label_names) {
-					$sub_search .= 'AND ' . $alias . 'id IN (SELECT et.id_entry FROM `_entrytag` et, `_tag` t WHERE et.id_tag = t.id AND t.name IN (';
-					foreach ($label_names as $label_name) {
-						$sub_search .= '?,';
-						$values[] = $label_name;
-					}
-					$sub_search = rtrim($sub_search, ',');
-					$sub_search .= ')) ';
-				}
-			}
-			if ($filter->getNotLabelNames() !== null) {
-				foreach ($filter->getNotLabelNames() as $label_names) {
-					$sub_search .= 'AND ' . $alias . 'id NOT IN (SELECT et.id_entry FROM `_entrytag` et, `_tag` t WHERE et.id_tag = t.id AND t.name IN (';
-					foreach ($label_names as $label_name) {
-						$sub_search .= '?,';
-						$values[] = $label_name;
-					}
-					$sub_search = rtrim($sub_search, ',');
-					$sub_search .= ')) ';
-				}
-			}
-
-			if ($filter->getAuthor() !== null) {
-				foreach ($filter->getAuthor() as $author) {
-					$sub_search .= 'AND ' . $alias . 'author LIKE ? ';
-					$values[] = "%{$author}%";
-				}
-			}
-			if ($filter->getAuthorRegex() !== null) {
-				foreach ($filter->getAuthorRegex() as $author) {
-					$sub_search .= 'AND ' . static::sqlRegex("REPLACE({$alias}author, ';', '\n')", $author, $values) . ' ';
-				}
-			}
-			if ($filter->getIntitle() !== null) {
-				foreach ($filter->getIntitle() as $title) {
-					$sub_search .= 'AND ' . $alias . 'title LIKE ? ';
-					$values[] = "%{$title}%";
-				}
-			}
-			if ($filter->getIntitleRegex() !== null) {
-				foreach ($filter->getIntitleRegex() as $title) {
-					$sub_search .= 'AND ' . static::sqlRegex($alias . 'title', $title, $values) . ' ';
-				}
-			}
-			if ($filter->getIntext() !== null) {
-				if (static::isCompressed()) {	// MySQL-only
-					foreach ($filter->getIntext() as $content) {
-						$sub_search .= "AND UNCOMPRESS({$alias}content_bin) LIKE ? ";
-						$values[] = "%{$content}%";
-					}
-				} else {
-					foreach ($filter->getIntext() as $content) {
-						$sub_search .= 'AND ' . $alias . 'content LIKE ? ';
-						$values[] = "%{$content}%";
-					}
-				}
-			}
-			if ($filter->getIntextRegex() !== null) {
-				if (static::isCompressed()) {	// MySQL-only
-					foreach ($filter->getIntextRegex() as $content) {
-						$sub_search .= 'AND ' . static::sqlRegex("UNCOMPRESS({$alias}content_bin)", $content, $values) . ' ';
-					}
-				} else {
-					foreach ($filter->getIntextRegex() as $content) {
-						$sub_search .= 'AND ' . static::sqlRegex($alias . 'content', $content, $values) . ' ';
-					}
-				}
-			}
-			if ($filter->getTags() !== null) {
-				foreach ($filter->getTags() as $tag) {
-					$sub_search .= 'AND ' . static::sqlConcat('TRIM(' . $alias . 'tags) ', " ' #'") . ' LIKE ? ';
-					$values[] = "%{$tag} #%";
-				}
-			}
-			if ($filter->getTagsRegex() !== null) {
-				foreach ($filter->getTagsRegex() as $tag) {
-					$sub_search .= 'AND ' . static::sqlRegex("REPLACE(REPLACE({$alias}tags, ' #', '#'), '#', '\n')", $tag, $values) . ' ';
-				}
-			}
-			if ($filter->getInurl() !== null) {
-				foreach ($filter->getInurl() as $url) {
-					$sub_search .= 'AND ' . $alias . 'link LIKE ? ';
-					$values[] = "%{$url}%";
-				}
-			}
-			if ($filter->getInurlRegex() !== null) {
-				foreach ($filter->getInurlRegex() as $url) {
-					$sub_search .= 'AND ' . static::sqlRegex($alias . 'link', $url, $values) . ' ';
-				}
-			}
-
-			if ($filter->getNotAuthor() !== null) {
-				foreach ($filter->getNotAuthor() as $author) {
-					$sub_search .= 'AND ' . $alias . 'author NOT LIKE ? ';
-					$values[] = "%{$author}%";
-				}
-			}
-			if ($filter->getNotAuthorRegex() !== null) {
-				foreach ($filter->getNotAuthorRegex() as $author) {
-					$sub_search .= 'AND NOT ' . static::sqlRegex("REPLACE({$alias}author, ';', '\n')", $author, $values) . ' ';
-				}
-			}
-			if ($filter->getNotIntitle() !== null) {
-				foreach ($filter->getNotIntitle() as $title) {
-					$sub_search .= 'AND ' . $alias . 'title NOT LIKE ? ';
-					$values[] = "%{$title}%";
-				}
-			}
-			if ($filter->getNotIntitleRegex() !== null) {
-				foreach ($filter->getNotIntitleRegex() as $title) {
-					$sub_search .= 'AND NOT ' . static::sqlRegex($alias . 'title', $title, $values) . ' ';
-				}
-			}
-			if ($filter->getNotIntext() !== null) {
-				if (static::isCompressed()) {	// MySQL-only
-					foreach ($filter->getNotIntext() as $content) {
-						$sub_search .= "AND UNCOMPRESS({$alias}content_bin) NOT LIKE ? ";
-						$values[] = "%{$content}%";
-					}
-				} else {
-					foreach ($filter->getNotIntext() as $content) {
-						$sub_search .= 'AND ' . $alias . 'content NOT LIKE ? ';
-						$values[] = "%{$content}%";
-					}
-				}
-			}
-			if ($filter->getNotIntextRegex() !== null) {
-				if (static::isCompressed()) {	// MySQL-only
-					foreach ($filter->getNotIntextRegex() as $content) {
-						$sub_search .= 'AND NOT ' . static::sqlRegex("UNCOMPRESS({$alias}content_bin)", $content, $values) . ' ';
-					}
-				} else {
-					foreach ($filter->getNotIntextRegex() as $content) {
-						$sub_search .= 'AND NOT ' . static::sqlRegex($alias . 'content', $content, $values) . ' ';
-					}
-				}
-			}
-			if ($filter->getNotTags() !== null) {
-				foreach ($filter->getNotTags() as $tag) {
-					$sub_search .= 'AND ' . static::sqlConcat('TRIM(' . $alias . 'tags) ', " ' #'") . ' NOT LIKE ? ';
-					$values[] = "%{$tag} #%";
-				}
-			}
-			if ($filter->getNotTagsRegex() !== null) {
-				foreach ($filter->getNotTagsRegex() as $tag) {
-					$sub_search .= 'AND NOT ' . static::sqlRegex("REPLACE(REPLACE({$alias}tags, ' #', '#'), '#', '\n')", $tag, $values) . ' ';
-				}
-			}
-			if ($filter->getNotInurl() !== null) {
-				foreach ($filter->getNotInurl() as $url) {
-					$sub_search .= 'AND ' . $alias . 'link NOT LIKE ? ';
-					$values[] = "%{$url}%";
-				}
-			}
-			if ($filter->getNotInurlRegex() !== null) {
-				foreach ($filter->getNotInurlRegex() as $url) {
-					$sub_search .= 'AND NOT ' . static::sqlRegex($alias . 'link', $url, $values) . ' ';
-				}
-			}
-
-			if ($filter->getSearch() !== null) {
-				foreach ($filter->getSearch() as $search_value) {
-					if (static::isCompressed()) {	// MySQL-only
-						$sub_search .= "AND CONCAT({$alias}title, '\\n', UNCOMPRESS({$alias}content_bin)) LIKE ? ";
-						$values[] = "%{$search_value}%";
-					} else {
-						$sub_search .= 'AND (' . $alias . 'title LIKE ? OR ' . $alias . 'content LIKE ?) ';
-						$values[] = "%{$search_value}%";
-						$values[] = "%{$search_value}%";
-					}
-				}
-			}
-			if ($filter->getSearchRegex() !== null) {
-				foreach ($filter->getSearchRegex() as $search_value) {
-					if (static::isCompressed()) {	// MySQL-only
-						$sub_search .= 'AND (' . static::sqlRegex($alias . 'title', $search_value, $values) .
-							' OR ' . static::sqlRegex("UNCOMPRESS({$alias}content_bin)", $search_value, $values) . ') ';
-					} else {
-						$sub_search .= 'AND (' . static::sqlRegex($alias . 'title', $search_value, $values) .
-							' OR ' . static::sqlRegex($alias . 'content', $search_value, $values) . ') ';
-					}
-				}
-			}
-			if ($filter->getNotSearch() !== null) {
-				foreach ($filter->getNotSearch() as $search_value) {
-					if (static::isCompressed()) {	// MySQL-only
-						$sub_search .= "AND CONCAT({$alias}title, '\\n', UNCOMPRESS({$alias}content_bin)) NOT LIKE ? ";
-						$values[] = "%{$search_value}%";
-					} else {
-						$sub_search .= 'AND ' . $alias . 'title NOT LIKE ? AND ' . $alias . 'content NOT LIKE ? ';
-						$values[] = "%{$search_value}%";
-						$values[] = "%{$search_value}%";
-					}
-				}
-			}
-			if ($filter->getNotSearchRegex() !== null) {
-				foreach ($filter->getNotSearchRegex() as $search_value) {
-					if (static::isCompressed()) {	// MySQL-only
-						$sub_search .= 'AND NOT ' . static::sqlRegex($alias . 'title', $search_value, $values) .
-							' AND NOT ' . static::sqlRegex("UNCOMPRESS({$alias}content_bin)", $search_value, $values) . ' ';
-					} else {
-						$sub_search .= 'AND NOT ' . static::sqlRegex($alias . 'title', $search_value, $values) .
-							' AND NOT ' . static::sqlRegex($alias . 'content', $search_value, $values) . ' ';
-					}
-				}
-			}
+			$sub_search .= self::sqlIds($alias, $filter, $values);
+			$sub_search .= self::sqlDates($alias, $filter, $values);
+			$sub_search .= self::sqlExcludedDates($alias, $filter, $values);
+			$sub_search .= self::sqlExcludedChanges($alias, $filter, $values);
+			$sub_search .= self::sqlScope($alias, $filter, $values);
+			$sub_search .= self::sqlLabels($alias, $filter, $values);
+			$sub_search .= self::sqlAuthorTitle($alias, $filter, $values);
+			$sub_search .= self::sqlContent($alias, $filter, $values);
+			$sub_search .= self::sqlTagsLink($alias, $filter, $values);
+			$sub_search .= self::sqlExcludedAuthorTitle($alias, $filter, $values);
+			$sub_search .= self::sqlExcludedContent($alias, $filter, $values);
+			$sub_search .= self::sqlExcludedTagsLink($alias, $filter, $values);
+			$sub_search .= self::sqlFreeText($alias, $filter, $values);
 
 			if ($sub_search != '') {
 				if ($isOpen) {
