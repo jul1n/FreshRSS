@@ -31,6 +31,47 @@
 			};
 		}
 	}
+	const selected = () => {
+		const checked = [...papers.querySelectorAll('.pick:checked')];
+		return checked.length ? checked.map(n => n.closest('article')) : papers.querySelectorAll('article');
+	};
+	const download = (body, type, filename) => {
+		const a = document.createElement('a');
+		a.href = URL.createObjectURL(new Blob([body], {type}));
+		a.download = filename;
+		a.click();
+		setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+	};
+	for (const box of papers.querySelectorAll('.pick')) box.parentElement.hidden = false;
+	root.querySelector('#export-scope').hidden = false;
+	const offline = root.querySelector('#offline');
+	offline.hidden = false;
+	offline.onclick = () => {
+		const doc = document.implementation.createHTMLDocument(root.querySelector('h1').textContent);
+		doc.documentElement.lang = document.documentElement.lang;
+		const meta = doc.createElement('meta');
+		meta.setAttribute('charset', 'utf-8');
+		doc.head.prepend(meta);
+		const viewport = doc.createElement('meta');
+		viewport.name = 'viewport';
+		viewport.content = 'width=device-width, initial-scale=1';
+		doc.head.append(viewport);
+		const style = doc.createElement('style');
+		style.textContent = 'body{font:1.1rem/1.6 system-ui;max-width:44rem;margin:auto;padding:1rem;overflow-wrap:anywhere}article{border-bottom:1px solid;padding:1rem 0}h2{font-size:1.3rem}';
+		doc.head.append(style);
+		for (const paper of selected()) {
+			const article = doc.createElement('article');
+			for (const sel of ['time','small span','h2','.authors','code','.abstract']) {
+				const source = paper.querySelector(sel);
+				if (!source) continue;
+				const block = doc.createElement(sel === 'h2' ? 'h2' : 'p');
+				block.textContent = source.textContent;
+				article.append(block);
+			}
+			doc.body.append(article);
+		}
+		download('<!doctype html>' + doc.documentElement.outerHTML, 'text/html;charset=utf-8', 'FreshRSS.html');
+	};
 	const save = root.querySelector('#export-ris');
 	save.hidden = false;
 	save.onclick = () => {
@@ -38,7 +79,7 @@
 		const add = (tag, value) => {
 			if (value) lines.push(tag + '  - ' + value.replace(/[\r\n]+/g, ' ').trim());
 		};
-		for (const paper of papers.querySelectorAll('article')) {
+		for (const paper of selected()) {
 			const text = selector => paper.querySelector(selector)?.textContent || '';
 			add('TY', 'JOUR');
 			add('TI', text('h2'));
@@ -50,11 +91,7 @@
 			add('UR', paper.querySelector('h2 a')?.href);
 			lines.push('ER  - ', '');
 		}
-		const a = document.createElement('a');
-		a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], {type:'application/x-research-info-systems'}));
-		a.download = 'FreshRSS.ris';
-		a.click();
-		setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+		download(lines.join('\r\n'), 'application/x-research-info-systems', 'FreshRSS.ris');
 	};
 	if (!window.speechSynthesis) return;
 	const synth = window.speechSynthesis;

@@ -64,8 +64,8 @@
     "en": "Stop"
   },
   "ris": {
-    "fr": "Exporter la page en RIS",
-    "en": "Export page as RIS"
+    "fr": "Exporter en RIS",
+    "en": "Export RIS"
   },
   "page": {
     "fr": "Page",
@@ -110,5 +110,17 @@
   "doiOnly": {
     "fr": "Avec DOI",
     "en": "With DOI"
+  },
+  "pick": {
+    "fr": "Sélectionner",
+    "en": "Select"
+  },
+  "offline": {
+    "fr": "Lire hors ligne · HTML",
+    "en": "Read offline · HTML"
+  },
+  "scope": {
+    "fr": "Export de la sélection ou, par défaut, de la page. Les fichiers restent sur cet appareil après déconnexion.",
+    "en": "Export selected items or the current page. Files remain on this device after logout."
   }
 }

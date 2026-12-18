@@ -31,8 +31,10 @@ $link = static fn(int $p) => _url('research', 'index', 'q', $q, 'mode', $mode, '
 <select hidden id="switch-view" aria-label="<?= $t('layout') ?>">
 <?php foreach (['cards','list','magazine','table'] as $layout) { ?><option value="<?= $layout ?>"><?= $t($layout) ?></option><?php } ?>
 </select>
+<button class="btn" hidden id="offline"><?= $t('offline') ?></button>
 <button class="btn" hidden id="export-ris"><?= $t('ris') ?></button>
 </div>
+<p id="export-scope" hidden><?= $t('scope') ?></p>
 <section class="papers">
 <?php foreach (array_slice($this->publications,0,20) as $r) {
 	$m = $r['metadata'];
@@ -40,7 +42,7 @@ $link = static fn(int $p) => _url('research', 'index', 'q', $q, 'mode', $mode, '
 	$url = preg_match('~^https?://~i', $r['link']) ? $r['link'] : '';
 ?>
 <article>
-<small><time><?= $h($date) ?></time> · <span><?= $h($r['source_name']) ?></span></small>
+<small><label hidden><input type="checkbox" class="pick" /> <?= $t('pick') ?></label> <time><?= $h($date) ?></time> · <span><?= $h($r['source_name']) ?></span></small>
 <h2><?php if ($url !== '') { ?><a href="<?= $h($url) ?>" rel="noreferrer noopener" target="_blank"><?= $h($r['title']) ?></a><?php } else { echo $h($r['title']); } ?></h2>
 <p class="authors"><?= $h($r['author']) ?></p>
 <?php if ($r['doi']) { ?><code><?= $h($r['doi']) ?></code>
