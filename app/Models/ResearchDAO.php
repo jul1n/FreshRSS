@@ -83,6 +83,25 @@ final class FreshRSS_ResearchDAO extends Minz_ModelPdo {
 		return ["CREATE INDEX IF NOT EXISTS `_r_full` ON `_research` USING gin ((title || ' ' || coalesce(author,'') || ' ' || link || ' ' || coalesce(summary,'')) gin_trgm_ops)"];
 	}
 
+	private const VECTOR = "to_tsvector('simple'::regconfig, title || ' ' || coalesce(author,'') || ' ' || source_name || ' ' || coalesce(summary,''))";
+
+	public static function lexicalIndex(): string {
+		return 'CREATE INDEX IF NOT EXISTS `_research_words` ON `_research` USING gin (' . self::VECTOR . ')';
+	}
+
+	public function postgres(): bool {
+		return $this->pdo->dbType() === 'pgsql';
+	}
+
+	public function lexical(): void {
+		if (!$this->postgres()) {
+			throw new RuntimeException('PostgreSQL required');
+		}
+		$this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+		$this->pdo->exec(self::lexicalIndex());
+		$this->pdo->exec('ANALYZE `_research`');
+	}
+
 	public function optimize(): void {
 		$this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 		if ($this->pdo->dbType() === 'pgsql') {
@@ -164,19 +183,31 @@ final class FreshRSS_ResearchDAO extends Minz_ModelPdo {
 	}
 
 	/** @return Generator<int,array<string,mixed>> */
-	public function records(string $term = ''): Generator {
+	public function records(string $term = '', bool $words = false, int $limit = 0, int $offset = 0): Generator {
 		$this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 		$this->resolve();
 		$pg = $this->pdo->dbType() === 'pgsql';
 		$sql = 'SELECT * FROM `_research` WHERE work_key IS NOT NULL';
 		$args = [];
-		if ($pg && $term !== '') {
+		if ($words && !$pg) {
+			throw new InvalidArgumentException('PostgreSQL required');
+		}
+		if ($words && $term !== '') {
+			$sql .= ' AND work_key IN (SELECT work_key FROM `_research` WHERE ' . self::VECTOR . " @@ websearch_to_tsquery('simple', ?))";
+			$args[] = $term;
+		} elseif ($pg && $term !== '') {
 			$sql .= " AND work_key IN (SELECT work_key FROM `_research` WHERE ((title || ' ' || coalesce(author,'') || ' ' || link || ' ' || coalesce(summary,'')) ILIKE ? ESCAPE '!' AND (title ILIKE ? ESCAPE '!'
 				OR author ILIKE ? ESCAPE '!' OR link ILIKE ? ESCAPE '!' OR summary ILIKE ? ESCAPE '!')) OR work_key=?)";
 			$args = array_fill(0, 5, '%' . strtr($term, ['!'=>'!!','%'=>'!%','_'=>'!_']) . '%');
 			$args[] = 'doi:' . (FreshRSS_Publication::doi($term) ?? '');
 		}
+		if ($pg && $limit > 0) {
+			$keys = str_replace('SELECT * FROM', 'SELECT DISTINCT work_key FROM', $sql);
+			$sql = 'SELECT * FROM `_research` WHERE work_key IN (' . $keys . ' ORDER BY work_key LIMIT ' . $limit . ' OFFSET ' . $offset . ')';
+			$offset = 0;
+		}
 		$st = $this->pdo->prepare($sql . ' ORDER BY work_key,feed_id,guid');
+		$count = 0;
 		if ($st === false || !$st->execute($args)) {
 			throw new RuntimeException('Research query failed');
 		}
@@ -187,8 +218,11 @@ final class FreshRSS_ResearchDAO extends Minz_ModelPdo {
 				throw new UnexpectedValueException('Invalid record');
 			}
 			if ($record === null || $record['work_key'] !== $row['work_key']) {
-				if ($record !== null && $found) {
+				if ($record !== null && $found && $offset-- <= 0) {
 					yield $record;
+					if ($limit > 0 && ++$count >= $limit) {
+						return;
+					}
 				}
 				$record = $row;
 				$record['doi'] = str_starts_with($row['work_key'], 'doi:') ? substr($row['work_key'],4) : null;
@@ -199,7 +233,7 @@ final class FreshRSS_ResearchDAO extends Minz_ModelPdo {
 			$record['sources'][] = array_intersect_key($row, array_flip(['feed_id','guid','source_name','link','title']));
 			$found = $found || self::contains($row, $term);
 		}
-		if ($record !== null && $found) {
+		if ($record !== null && $found && $offset-- <= 0) {
 			yield $record;
 		}
 	}
