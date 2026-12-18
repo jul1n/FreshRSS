@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08594e">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Strates · Veille</title>
+<link rel="manifest" href="./app.webmanifest">
+<link rel="icon" href="./icon.svg">
+<link rel="stylesheet" href="./app.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body><main id="research">
+<header><strong><img src="./icon.svg" width="36" height="36" alt="">Strates</strong>
+<a id="fresh">FreshRSS ↗</a><button hidden id="install" data-t="install"></button>
+<button id="lang"></button><button id="refresh" data-t="retry"></button>
+<form method="post" id="logout" hidden><input name="_csrf" type="hidden"><button data-t="logout"></button></form></header>
+<nav class="spaces"></nav>
+<div class="desk">
+<aside><h1></h1>
+<form id="filters">
+<input type="search" name="q" maxlength="256" data-t="rssquery">
+<select name="folder" data-t="all"></select>
+<select name="mode" hidden data-t="find"><option value="literal" data-t="literal"></option><option value="words" data-t="lexical"></option></select>
+<input name="year" type="number" min="1000" max="9998" data-t="year" hidden>
+<label hidden><input type="checkbox" name="doiOnly" value="1"><span data-t="doiOnly"></span></label>
+<select name="chron" data-t="order"><option value="recent" data-t="recent"></option><option value="old" data-t="old"></option></select>
+<button class="btn btn-important" data-t="find"></button><button type="reset" data-t="clear"></button>
+</form>
+<p class="keys" data-t="shortcuts"></p></aside>
+<div class="stream">
+<div class="actions" hidden><select id="switch-view" data-t="layout"></select>
+<button id="offline" data-t="offline"></button><button id="export-ris" data-t="ris"></button></div>
+<p id="export-scope" data-t="scope" hidden></p>
+<p id="status" role="status"></p><a id="login" target="_blank" rel="noopener" data-t="login" hidden></a>
+<section class="papers"></section>
+<nav id="pager" hidden><button id="prev" data-t="prev"></button><span></span><button id="next" data-t="next"></button></nav>
+</div></div></main></body></html>

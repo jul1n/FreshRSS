@@ -1,0 +1,222 @@
+{
+  "name": {
+    "fr": "Bibliothèque",
+    "en": "Library"
+  },
+  "find": {
+    "fr": "Rechercher",
+    "en": "Search"
+  },
+  "literal": {
+    "fr": "Fragment ou DOI",
+    "en": "Substring or DOI"
+  },
+  "lexical": {
+    "fr": "Mots et expressions",
+    "en": "Words and phrases"
+  },
+  "prev": {
+    "fr": "Précédent",
+    "en": "Previous"
+  },
+  "next": {
+    "fr": "Suivant",
+    "en": "Next"
+  },
+  "empty": {
+    "fr": "Aucune publication trouvée",
+    "en": "No matching publications"
+  },
+  "off": {
+    "fr": "Archive indisponible. Demandez son activation à votre administrateur.",
+    "en": "Archive unavailable. Ask your administrator to enable it."
+  },
+  "sources": {
+    "fr": "Provenances",
+    "en": "Sources"
+  },
+  "refs": {
+    "fr": "Références avec DOI",
+    "en": "References with DOI"
+  },
+  "copy": {
+    "fr": "Copier le DOI",
+    "en": "Copy DOI"
+  },
+  "copied": {
+    "fr": "DOI copié",
+    "en": "DOI copied"
+  },
+  "list": {
+    "fr": "Liste",
+    "en": "List"
+  },
+  "cards": {
+    "fr": "Cartes",
+    "en": "Cards"
+  },
+  "read": {
+    "fr": "Écouter",
+    "en": "Listen"
+  },
+  "stop": {
+    "fr": "Arrêter",
+    "en": "Stop"
+  },
+  "ris": {
+    "fr": "Exporter en RIS",
+    "en": "Export RIS"
+  },
+  "page": {
+    "fr": "Page",
+    "en": "Page"
+  },
+  "clear": {
+    "fr": "Effacer",
+    "en": "Clear"
+  },
+  "search": {
+    "fr": "Titre, auteur, résumé ou DOI",
+    "en": "Title, author, abstract or DOI"
+  },
+  "magazine": {
+    "fr": "Magazine",
+    "en": "Magazine"
+  },
+  "table": {
+    "fr": "Tableau",
+    "en": "Table"
+  },
+  "year": {
+    "fr": "Année",
+    "en": "Year"
+  },
+  "recent": {
+    "fr": "Plus récents",
+    "en": "Newest first"
+  },
+  "old": {
+    "fr": "Plus anciens",
+    "en": "Oldest first"
+  },
+  "layout": {
+    "fr": "Affichage",
+    "en": "Layout"
+  },
+  "order": {
+    "fr": "Tri",
+    "en": "Order"
+  },
+  "doiOnly": {
+    "fr": "Avec DOI",
+    "en": "With DOI"
+  },
+  "pick": {
+    "fr": "Sélectionner",
+    "en": "Select"
+  },
+  "offline": {
+    "fr": "Lire hors ligne · HTML",
+    "en": "Read offline · HTML"
+  },
+  "scope": {
+    "fr": "Export de la sélection ou, par défaut, de la page. Les fichiers restent sur cet appareil après déconnexion.",
+    "en": "Export selected items or the current page. Files remain on this device after logout."
+  },
+  "feeds": {
+    "fr": "Flux",
+    "en": "Feeds"
+  },
+  "unread": {
+    "fr": "Non lus",
+    "en": "Unread"
+  },
+  "stars": {
+    "fr": "Favoris",
+    "en": "Starred"
+  },
+  "library": {
+    "fr": "Bibliothèque",
+    "en": "Library"
+  },
+  "reader": {
+    "fr": "Veille",
+    "en": "Reader"
+  },
+  "mark": {
+    "fr": "Marquer lu",
+    "en": "Mark read"
+  },
+  "unmark": {
+    "fr": "Marquer non lu",
+    "en": "Mark unread"
+  },
+  "star": {
+    "fr": "Ajouter aux favoris",
+    "en": "Star"
+  },
+  "unstar": {
+    "fr": "Retirer des favoris",
+    "en": "Unstar"
+  },
+  "failed": {
+    "fr": "Échec, réessayer",
+    "en": "Failed, retry"
+  },
+  "rssquery": {
+    "fr": "Rechercher dans les flux",
+    "en": "Search feeds"
+  },
+  "all": {
+    "fr": "Tous les dossiers",
+    "en": "All folders"
+  },
+  "login": {
+    "fr": "Ouvrir FreshRSS et se connecter",
+    "en": "Open FreshRSS and sign in"
+  },
+  "retry": {
+    "fr": "Actualiser",
+    "en": "Refresh"
+  },
+  "logout": {
+    "fr": "Déconnexion",
+    "en": "Sign out"
+  },
+  "loading": {
+    "fr": "Chargement…",
+    "en": "Loading…"
+  },
+  "network": {
+    "fr": "Connexion indisponible. Les fichiers HTML exportés restent lisibles hors ligne.",
+    "en": "Offline. Exported HTML files remain readable."
+  },
+  "shortcuts": {
+    "fr": "J / K · parcourir   / · rechercher   S · favori   M · lu",
+    "en": "J / K · navigate   / · search   S · star   M · read"
+  },
+  "share": {
+    "fr": "Partager",
+    "en": "Share"
+  },
+  "install": {
+    "fr": "Installer",
+    "en": "Install"
+  },
+  "sync": {
+    "fr": "Actualisé à",
+    "en": "Updated at"
+  },
+  "open": {
+    "fr": "Ouvrir le texte",
+    "en": "Expand text"
+  },
+  "back": {
+    "fr": "Retour",
+    "en": "Back"
+  },
+  "selected": {
+    "fr": "Sélection",
+    "en": "Selection"
+  }
+}
