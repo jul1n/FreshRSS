@@ -42,7 +42,9 @@ final class FreshExtension_veille_Controller extends FreshRSS_ActionController {
 				'stars'=>FreshRSS_Entry::STATE_FAVORITE,
 				default=>FreshRSS_Entry::STATE_ALL,
 			};
-			$entries = FreshRSS_Factory::createEntryDao()->listWhere(state:$state,
+			$entries = FreshRSS_Factory::createEntryDao()->listWhere(
+				type:Minz_Request::paramInt('folder') > 0 ? 'c' : 'a',
+				id:max(0,Minz_Request::paramInt('folder')),state:$state,
 				filters:$term === '' ? null : new FreshRSS_BooleanSearch($term),
 				order:$sort === 'old' ? 'ASC' : 'DESC',limit:21,offset:$offset);
 			foreach ($entries as $entry) {
@@ -61,6 +63,35 @@ final class FreshExtension_veille_Controller extends FreshRSS_ActionController {
 		} catch (PDOException) {
 			Minz_Log::warning('Veille Mobile: archive unavailable');
 		}
+	}
+
+	/** JSON for the standalone reader. Identity is determined by firstAction and the session. */
+	public function dataAction(): void {
+		$this->indexAction();
+		$v = $this->view;
+		if (!$v instanceof VeilleMobileView) {
+			throw new LogicException();
+		}
+		$folders = [];
+		foreach (FreshRSS_Factory::createCategoryDao()->listSortedCategories(false) as $folder) {
+			$folders[] = ['id'=>$folder->id(),'name'=>html_entity_decode($folder->name(), ENT_QUOTES | ENT_HTML5, 'UTF-8')];
+		}
+		$items = [];
+		foreach (array_slice($v->publications,0,20) as $row) {
+			$item = array_intersect_key($row, array_flip(['id','title','author','source_name','summary','doi','read','star']));
+			$item['date'] = $row['metadata']['published'] ?? (empty($row['published']) ? '' : gmdate('Y-m-d',(int)$row['published']));
+			$item['link'] = preg_match('~^https?://~i',$row['link']) ? $row['link'] : '';
+			$item['sources'] = array_column($row['sources'],'source_name');
+			$item['refs'] = $row['metadata']['reference_dois'] ?? [];
+			$items[] = $item;
+		}
+		header('Content-Type: application/json; charset=utf-8');
+		header('X-Content-Type-Options: nosniff');
+		header('Cache-Control: private, no-store');
+		echo json_encode(['version'=>1,'csrf'=>FreshRSS_Auth::csrfToken(),'folders'=>$folders,
+			'ready'=>$v->archiveReady,'lexical'=>$v->wordsAvailable,'more'=>count($v->publications)>20,
+			'items'=>$items],JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+		exit;
 	}
 
 	/** @return array<string,mixed> */
