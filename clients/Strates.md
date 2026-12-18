@@ -1,4 +1,82 @@
-# Strates 0.4 · Lecture hors ligne et classement technique
+# Strates 0.5 · Guide du lecteur et de la passerelle MCP
+
+18 décembre 2026 · [Branche mobile](https://github.com/jul1n/FreshRSS/tree/mobile) · Version de développement
+
+## Installation ou mise à niveau
+
+Extraire le paquet hors du répertoire public. Sur une copie de FreshRSS avec authentification, mettre xExtension-VeilleMobile dans extensions/ et activer Veille Mobile pour le compte. Publier uniquement veille/ à côté de la route i/ sur la même origine HTTPS. Ajuster veille/config.js si nécessaire. Les deux composants doivent être à jour. Fermer tous les onglets, relancer en ligne puis vérifier le lecteur avant de partir hors connexion. Conserver les données de navigation pendant la mise à jour. Un effacement du stockage du navigateur efface également les notes.
+
+Le lecteur reste séparé du serveur. Aucun fichier du cœur FreshRSS à remplacer. La mise à jour conserve le format de stockage chiffré 0.4. Les sections antérieures en annexe décrivent les décisions initiales et la prise en main.
+
+## Les huit ajouts
+
+1. **Lecture mobile.** Ouvrir Lecture sur une notice avec extrait. Balayer horizontalement ou utiliser les flèches pour passer au texte suivant ou précédent. Agrandir le texte, fermer la fenêtre ou remonter en haut de page. La navigation principale reste visible sur petit écran.
+2. **Recherches enregistrées.** Déverrouiller le stockage local depuis Sur cet appareil. Régler la recherche et ses filtres, puis enregistrer sous un nom. Cliquer sur ce nom pour relancer la requête. Le contenu des résultats peut évoluer. Il ne s’agit pas d’une alerte programmée.
+3. **Règles.** Saisir un nom puis une expression par ligne dans Mes règles thématiques. Exemple : « Fondations spéciales » avec « micropieu », « drilled shaft » et « barrette » sur trois lignes. Une seule correspondance suffit. Cliquer sur une règle pour la modifier. Les règles ne modifient pas les articles FreshRSS. Le filtre opère sur la page en ligne ou sur l’ensemble de la sélection locale.
+4. **Collections et notes.** Sélectionner la notice puis choisir Enregistrer hors ligne. Dans Sur cet appareil, ouvrir Collections et notes. Saisir les collections séparées par une virgule. Ajouter une note et sélectionner une citation ou la saisir. Enregistrer. La première occurrence exacte de cette citation est surlignée dans l’extrait. Les notes et citations sont recherchables localement. Un seul champ note et une citation par notice. Le surlignage du PDF n’est pas intégré.
+5. **Images.** Dans Images et PDF hors ligne, importer un fichier local ou demander explicitement la miniature HTTPS disponible dans le flux. Accepte PNG, JPEG, WebP et GIF, jusqu’à 5 Mio et 20 millions de pixels par fichier. Le fichier est chiffré séparément puis relu à la demande.
+6. **PDF.** Les liens et pièces jointes PDF HTTPS détectés sont ouverts par le lecteur du navigateur. Sur la copie locale, télécharger si le site le permet ou importer manuellement une copie autorisée. Limite de 24 Mio par PDF et huit pièces jointes par notice, images comprises. L’accès direct dépend des règles CORS du site. Les requêtes automatiques de fichiers n’utilisent pas les cookies éditeur. Une ouverture dans un lecteur externe peut laisser une copie indépendante.
+7. **Bibliographie.** Dans Bibliothèque, ouvrir Détails bibliographiques. Les données disponibles comprennent éditeur, type, volume, numéro, pages, date en ligne ou imprimée, ORCID, ISSN et relations déclarées par Crossref. Les champs absents restent vides. Une relation ne suffit pas à conclure qu’un article est rétracté. Import manuel par DOI depuis la racine FreshRSS après activation du registre, avec Python 3.10+, curl et PHP CLI.
+
+```sh
+D=extensions/xExtension-VeilleMobile/cli
+php "$D/research.php" --user alice --enable
+python3 "$D/enrich.py" --user alice 10.1016/j.compgeo.2023.105802
+```
+
+8. **MCP.** Le serveur stdio continue à fonctionner. La passerelle HTTP facultative est décrite ci-dessous. Elle propose une lecture limitée des données serveur. Les recherches sauvegardées, règles, collections personnelles, notes, images et PDF restent dans le navigateur. Ils ne sont pas transmis à MCP. La déconnexion de Strates ou l’effacement du stockage supprime ces éléments locaux. Le RIS et le HTML ne sauvegardent pas le carnet personnel.
+
+## Passerelle HTTP de développement
+
+Le script Python écoute uniquement 127.0.0.1. Utiliser un utilisateur système dédié ayant les droits nécessaires sur FreshRSS. Le répertoire des autorisations doit rester privé, hors du site et de l’installation. Une autorisation correspond à un compte et à un client. La commande issue affiche une fois le secret et l’identifiant de révocation. Stocker le secret dans le gestionnaire du client. Ne pas le mettre dans une URL, le dépôt ou une discussion.
+
+```sh
+D=extensions/xExtension-VeilleMobile/cli
+GRANTS="$HOME/.strates-grants"
+python3 "$D/gateway.py" issue --dir "$GRANTS" --user alice --client bureau --days 14 --tools search_articles,get_article,get_references
+python3 "$D/gateway.py" serve --dir "$GRANTS" --origin https://veille.example.org --port 8765
+```
+
+Pour révoquer, remplacer la valeur entre guillemets par l’identifiant reçu, distinct du secret.
+
+```sh
+python3 "$D/gateway.py" revoke --dir "$GRANTS" --id "IDENTIFIANT_DE_REVOCATION"
+```
+
+Exemple de bloc Nginx pour une instance de test déjà protégée par HTTPS, à adapter au domaine de déploiement. Limiter les appels et la concurrence au niveau du frontal. Ne publier ni le port interne ni le répertoire cli.
+
+```nginx
+location = /mcp {
+    client_max_body_size 48k;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Authorization $http_authorization;
+    proxy_pass http://127.0.0.1:8765;
+}
+```
+
+Le client utilise POST sur /mcp avec Authorization Bearer, JSON et une version de protocole acceptée. Réponses JSON sans canal SSE. Versions sélectionnables 2025-03-26, 2025-06-18 et 2025-11-25. Accès par jeton statique expirant de 1 à 90 jours, sans parcours OAuth. Chaque requête appelle un nouveau processus PHP. Passerelle prévue pour essais individuels, sans garantie de débit ni validation avec les clients imposant OAuth.
+
+| Outil | Données |
+|---|---|
+| search_articles | Recherche sur notices du registre avec query, mode, year, doiOnly, limit et offset |
+| search_publications | Alias historique, à autoriser séparément |
+| get_article | Notice et métadonnées par DOI, sans texte intégral |
+| get_references | Liste de DOI cités disponibles |
+| list_collections | Noms et identifiants des dossiers FreshRSS, sur autorisation explicite |
+
+La désactivation de l’extension web ne coupe pas la passerelle CLI. Révoquer les jetons et arrêter le service avant de retirer un compte. Aucun déploiement externe effectué.
+
+## Contrôles de ce lot
+
+- Chromium avec réponse API contrôlée, mode lecture, recherche sauvegardée, règle personnalisée, note, citation, ajout d’une image et d’un fichier de test au format PDF. Image et note retrouvées après rechargement sans réseau. Le rendu d’un PDF réel dans un lecteur Android reste à valider.
+- Test sur une copie SQLite, import Crossref par DOI et correction de l’appel PHP obsolète pour les auteurs.
+- HTTP local, initialisation, liste des outils, cinq appels, rejet d’une permission absente et refus HTTP 401 après révocation. Ni DNS, ni TLS externe, ni connexion à un client MCP distant réel testés.
+- Audit global différé. Avant production, vérifier sur téléphone les limites de stockage, l’export des données personnelles, les performances, le comportement multiappareil et la configuration du proxy.
+
+---
+
+# Annexe historique · Strates 0.4 · Lecture hors ligne et classement technique
 
 18 décembre 2026 · [Branche mobile](https://github.com/jul1n/FreshRSS/tree/mobile) · Version de développement
 
