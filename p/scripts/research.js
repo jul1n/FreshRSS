@@ -5,9 +5,15 @@
 	if (!papers) return;
 	const toggle = root.querySelector('#switch-view');
 	toggle.hidden = false;
-	toggle.onclick = () => {
-		toggle.textContent = papers.classList.toggle('compact') ? toggle.dataset.cards : toggle.dataset.list;
+	try { toggle.value = localStorage.getItem('research.layout') || 'cards'; } catch {}
+	const layout = () => {
+		papers.className = 'papers ' + (toggle.value === 'list' ? 'compact' : toggle.value);
 	};
+	toggle.onchange = () => {
+		layout();
+		try { localStorage.setItem('research.layout', toggle.value); } catch {}
+	};
+	layout();
 	if (navigator.clipboard) {
 		for (const b of root.querySelectorAll('.copy')) {
 			b.hidden = false;

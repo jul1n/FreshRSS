@@ -183,7 +183,7 @@ final class FreshRSS_ResearchDAO extends Minz_ModelPdo {
 	}
 
 	/** @return Generator<int,array<string,mixed>> */
-	public function records(string $term = '', bool $words = false, int $limit = 0, int $offset = 0): Generator {
+	public function records(string $term = '', bool $words = false, int $limit = 0, int $offset = 0, int $year = 0, string $sort = '', bool $doiOnly = false): Generator {
 		$this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 		$this->resolve();
 		$pg = $this->pdo->dbType() === 'pgsql';
@@ -201,12 +201,34 @@ final class FreshRSS_ResearchDAO extends Minz_ModelPdo {
 			$args = array_fill(0, 5, '%' . strtr($term, ['!'=>'!!','%'=>'!%','_'=>'!_']) . '%');
 			$args[] = 'doi:' . (FreshRSS_Publication::doi($term) ?? '');
 		}
-		if ($pg && $limit > 0) {
-			$keys = str_replace('SELECT * FROM', 'SELECT DISTINCT work_key FROM', $sql);
-			$sql = 'SELECT * FROM `_research` WHERE work_key IN (' . $keys . ' ORDER BY work_key LIMIT ' . $limit . ' OFFSET ' . $offset . ')';
-			$offset = 0;
+		if ($doiOnly) {
+			$sql .= " AND work_key LIKE 'doi:%'";
 		}
-		$st = $this->pdo->prepare($sql . ' ORDER BY work_key,feed_id,guid');
+		if ($year >= 1000 && $year <= 9998) {
+			$sql .= ' AND work_key IN (SELECT work_key FROM `_research` WHERE (published >= ? AND published < ?) OR (published IS NULL AND metadata LIKE ?))';
+			$args[] = (new DateTimeImmutable("$year-01-01 UTC"))->getTimestamp();
+			$args[] = (new DateTimeImmutable(($year + 1) . '-01-01 UTC'))->getTimestamp();
+			$args[] = '%"published":"' . $year . '%';
+		}
+		if ($sort !== '') {
+			$direction = $sort === 'old' ? 'ASC' : 'DESC';
+			$keys = str_replace('SELECT * FROM', 'SELECT work_key, MAX(published) AS newest FROM', $sql)
+				. " GROUP BY work_key ORDER BY newest $direction NULLS LAST, work_key";
+			if ($limit > 0 && ($pg || $term === '')) {
+				$keys .= ' LIMIT ' . $limit . ' OFFSET ' . $offset;
+				$offset = 0;
+			}
+			$sql = "SELECT r.* FROM `_research` r JOIN ($keys) k ON r.work_key=k.work_key
+				ORDER BY k.newest $direction NULLS LAST,r.work_key,r.feed_id,r.guid";
+		} else {
+			if ($pg && $limit > 0) {
+				$keys = str_replace('SELECT * FROM', 'SELECT DISTINCT work_key FROM', $sql);
+				$sql = 'SELECT * FROM `_research` WHERE work_key IN (' . $keys . ' ORDER BY work_key LIMIT ' . $limit . ' OFFSET ' . $offset . ')';
+				$offset = 0;
+			}
+			$sql .= ' ORDER BY work_key,feed_id,guid';
+		}
+		$st = $this->pdo->prepare($sql);
 		$count = 0;
 		if ($st === false || !$st->execute($args)) {
 			throw new RuntimeException('Research query failed');

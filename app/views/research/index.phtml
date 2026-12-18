@@ -6,7 +6,10 @@ $t = static fn(string $k) => FreshRSS_ResearchLabels::get($k);
 $page = max(1, min(100000, Minz_Request::paramInt('page')));
 $q = mb_substr(Minz_Request::paramString('q', plaintext: true), 0, 256);
 $mode = $this->wordsAvailable && Minz_Request::paramString('mode') === 'words' ? 'words' : 'literal';
-$link = static fn(int $p) => _url('research', 'index', 'q', $q, 'mode', $mode, 'page', $p);
+$year = Minz_Request::paramInt('year');
+$sort = Minz_Request::paramString('chron') === 'old' ? 'old' : 'recent';
+$doiOnly = (int)Minz_Request::paramBoolean('doiOnly');
+$link = static fn(int $p) => _url('research', 'index', 'q', $q, 'mode', $mode, 'page', $p, 'year', $year ?: '', 'chron', $sort, 'doiOnly', $doiOnly);
 ?>
 <main class="post" id="research">
 <h1><?= $t('name') ?></h1>
@@ -17,12 +20,17 @@ $link = static fn(int $p) => _url('research', 'index', 'q', $q, 'mode', $mode, '
 <?php if ($this->wordsAvailable) { ?><select name="mode" aria-label="<?= $t('find') ?>">
 <option value="literal"><?= $t('literal') ?></option>
 <option value="words" <?= $mode === 'words' ? 'selected' : '' ?>><?= $t('lexical') ?></option></select><?php } ?>
+<input type="number" name="year" min="1000" max="9998" value="<?= $year ?: '' ?>" aria-label="<?= $t('year') ?>" placeholder="<?= $t('year') ?>" />
+<select name="chron" aria-label="<?= $t('order') ?>"><option value="recent"><?= $t('recent') ?></option><option value="old" <?= $sort === 'old' ? 'selected' : '' ?>><?= $t('old') ?></option></select>
+<label><input type="checkbox" name="doiOnly" value="1" <?= $doiOnly ? 'checked' : '' ?> /> <?= $t('doiOnly') ?></label>
 <button class="btn btn-important"><?= $t('find') ?></button>
 <a href="<?= _url('research','index') ?>"><?= $t('clear') ?></a>
 </form>
 <?php if (!$this->publications) { ?><p><?= $t('empty') ?></p><?php } else { ?>
 <div class="actions">
-<button class="btn" hidden id="switch-view" data-list="<?= $t('list') ?>" data-cards="<?= $t('cards') ?>"><?= $t('list') ?></button>
+<select hidden id="switch-view" aria-label="<?= $t('layout') ?>">
+<?php foreach (['cards','list','magazine','table'] as $layout) { ?><option value="<?= $layout ?>"><?= $t($layout) ?></option><?php } ?>
+</select>
 <button class="btn" hidden id="export-ris"><?= $t('ris') ?></button>
 </div>
 <section class="papers">

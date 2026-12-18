@@ -14,3 +14,15 @@
 #research summary { cursor:pointer; line-height:44px; }
 #research nav { justify-content:center; }
 #research code { white-space:normal; }
+#research input[type=number] { width:7rem; }
+#research input[type=checkbox] { min-height:0; }
+#research .magazine { display:block; max-width:48rem; margin:auto; }
+#research .magazine article { margin:2rem auto; line-height:1.75; border:0; border-top:3px solid #469a92; }
+#research .magazine h2 { font-size:1.55rem; }
+#research .papers.table { display:block; width:100%; }
+#research .table article { border-width:0 0 1px; border-radius:0; }
+#research .table .abstract { display:none; }
+@media (min-width:900px) {
+	#research .table article { display:grid; grid-template-columns:1fr 2fr 1.4fr 1fr; gap:.7rem; align-items:start; }
+	#research .table :is(h2,p) { font-size:.95rem; margin:0; }
+}

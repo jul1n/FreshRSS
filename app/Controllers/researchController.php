@@ -22,7 +22,8 @@ class FreshRSS_research_Controller extends FreshRSS_ActionController {
 		$words = $archive->postgres() && Minz_Request::paramString('mode') === 'words';
 		$term = mb_substr(Minz_Request::paramString('q', plaintext: true), 0, 256);
 		try {
-			$this->view->publications = iterator_to_array($archive->records($term, $words, 21, ($page - 1) * 20));
+			$this->view->publications = iterator_to_array($archive->records($term, $words, 21, ($page - 1) * 20,
+				Minz_Request::paramInt('year'), Minz_Request::paramString('chron') === 'old' ? 'old' : 'recent', Minz_Request::paramBoolean('doiOnly')));
 			$this->view->archiveReady = true;
 		} catch (PDOException $e) {
 			Minz_Log::warning('Research archive unavailable (' . $e->getCode() . ')');

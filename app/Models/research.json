@@ -78,5 +78,37 @@
   "search": {
     "fr": "Titre, auteur, résumé ou DOI",
     "en": "Title, author, abstract or DOI"
+  },
+  "magazine": {
+    "fr": "Magazine",
+    "en": "Magazine"
+  },
+  "table": {
+    "fr": "Tableau",
+    "en": "Table"
+  },
+  "year": {
+    "fr": "Année",
+    "en": "Year"
+  },
+  "recent": {
+    "fr": "Plus récents",
+    "en": "Newest first"
+  },
+  "old": {
+    "fr": "Plus anciens",
+    "en": "Oldest first"
+  },
+  "layout": {
+    "fr": "Affichage",
+    "en": "Layout"
+  },
+  "order": {
+    "fr": "Tri",
+    "en": "Order"
+  },
+  "doiOnly": {
+    "fr": "Avec DOI",
+    "en": "With DOI"
   }
 }
