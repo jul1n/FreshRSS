@@ -381,6 +381,9 @@ class FreshRSS_DatabaseDAO extends Minz_ModelPdo {
 			case self::SQLITE_IMPORT:
 				if (!is_readable($filename)) {
 					$error = 'Error: SQLite import file is not readable: ' . $filename;
+				} elseif ($clearFirst && in_array($this->pdo->dbType(), ['sqlite', 'pgsql'], true)
+					&& $databaseDAO->getSchema('research') !== []) {
+					return self::stdError('Research archive enabled. Import into a new account to preserve archived records.');
 				} elseif ($clearFirst) {
 					$userDAO->deleteUser();
 					$userDAO = FreshRSS_Factory::createUserDao();

@@ -114,6 +114,7 @@ CREATE INDEX IF NOT EXISTS entry_last_modified_index ON `entry` (`lastModified`)
 SQL;
 
 $GLOBALS['SQL_DROP_TABLES'] = <<<'SQL'
+DROP TABLE IF EXISTS `research`;
 DROP TABLE IF EXISTS `entrytag`;
 DROP TABLE IF EXISTS `tag`;
 DROP TABLE IF EXISTS `entrytmp`;

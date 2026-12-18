@@ -114,6 +114,8 @@ SQL;
 
 $GLOBALS['SQL_DROP_TABLES'] = <<<'SQL'
 DROP TABLE IF EXISTS `_entrytag`, `_tag`, `_entrytmp`, `_entry`, `_feed`, `_category`;
+DROP TABLE IF EXISTS `_research`;
+DROP FUNCTION IF EXISTS `_research_sync`();
 SQL;
 
 $GLOBALS['SQL_UPDATE_MINOR'] = <<<'SQL'
