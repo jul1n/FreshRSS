@@ -290,5 +290,25 @@
   "kb": {
     "fr": "Ko",
     "en": "KB"
+  },
+  "topics": {
+    "fr": "Tous les thèmes",
+    "en": "All topics"
+  },
+  "unclassified": {
+    "fr": "Sans thème détecté",
+    "en": "No topic detected"
+  },
+  "reason": {
+    "fr": "Termes détectés",
+    "en": "Matched terms"
+  },
+  "current": {
+    "fr": "Filtre sur cette page",
+    "en": "Filter this page"
+  },
+  "localFilter": {
+    "fr": "Filtre sur les notices enregistrées",
+    "en": "Filter saved items"
   }
 }

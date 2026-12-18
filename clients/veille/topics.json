@@ -1,0 +1,20 @@
+[
+ ["Reconnaissances","Site investigation","investigation géotechnique|reconnaissance des sols|ground investigation|site investigation|soil exploration|borehole|forage|sondage|core drilling"],
+ ["Pénétromètre","Penetration tests","cpt|cptu|scptu|piezocone|cone penetration|penetrometre|cone resistance"],
+ ["Pressiomètre","Pressuremeter","pressiometre|pressuremeter|menard|module pressiometrique"],
+ ["Laboratoire","Laboratory","triaxial|oedometre|oedometer|œdomètre|direct shear|atterberg|cisaillement direct"],
+ ["Géophysique","Geophysics","masw|crosshole|downhole|ondes de cisaillement|shear wave|seismic refraction"],
+ ["Eau souterraine","Groundwater","groundwater|permeability|permeabilite|piezometre|pompage|aquifer|pore pressure|rabattement"],
+ ["Comportement des sols","Soil behaviour","tassement|settlement|creep|fluage|consolidation|compressibility|compressibilite|soft clay"],
+ ["Séisme et dynamique","Seismic and dynamic loads","liquefaction|seismic|earthquake|seisme|cyclic loading|chargement cyclique"],
+ ["Modélisation","Modelling","finite element|elements finis|soil structure interaction|interaction sol structure|constitutive model|numerical modelling"],
+ ["Traitement des sols","Ground improvement","ground improvement|deep mixing|jet grouting|inclusions rigides|rigid inclusion|stone column|colonnes ballastees|compaction|soil mixing"],
+ ["Fondations superficielles","Shallow foundations","shallow foundation|radier|semelle|raft foundation|bearing capacity|footing|portance"],
+ ["Fondations profondes","Deep foundations","pieu|pieux|micropile|micropieux|piled raft|pile load|pile group|pile foundation|bored pile|driven pile|drilled shaft|deep foundation"],
+ ["Soutènements","Retaining structures","soutenement|diaphragm wall|paroi moulee|secant pile|retaining wall|excavation|tirant"],
+ ["Bétonnage","Concrete placement","tremie|concreting|betonnage|slump flow|ouvrabilite|self compacting concrete|beton autoplaçant"],
+ ["Béton massif","Mass concrete","mass concrete|beton massif|chaleur d hydratation|heat of hydration|thermal cracking|retrait empeche"],
+ ["Durabilité","Durability","durability|durabilite|ettringite|corrosion|chloride|chlorure|alcali reaction|alkali silica"],
+ ["Ponts","Bridges","bridge|pont|ponts|affouillement|scour|abutment|culee|viaduc"],
+ ["Instrumentation","Monitoring","monitoring|instrumentation|inclinometer|inclinometre|extensometer|observational method|auscultation"]
+]

@@ -85,3 +85,6 @@ small label { display:block; font-size:.78rem; font-weight:400; margin:.4rem 0; 
 #device form p { font-size:.85rem; margin:.25rem 0; }
 #research .spaces { flex-wrap:wrap; }
 #tools { display:flex; flex-wrap:wrap; gap:.3rem; }
+.tags { display:flex; flex-wrap:wrap; gap:.3rem; margin:.6rem 0; }
+.tags button { color:var(--accent); background:transparent; font-size:.8rem; padding:.35rem .65rem; border-radius:2rem; }
+#topic-label { font-size:.85rem; display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }

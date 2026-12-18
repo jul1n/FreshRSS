@@ -1,3 +1,4 @@
+import {topics,classify} from './topics.js';
 import * as device from './device.js';
 import {bind} from './actions.js';
 import {endpoint} from './config.js';
@@ -34,7 +35,7 @@ for(const v of ['cards','list','magazine','table']) $('#switch-view').add(option
 for(const key of ['feeds','unread','stars','library','device']) {
 	const b=button(t(key),'tab');
 	b.dataset.key=key;
-	b.onclick=()=>{scope=key;page=1;load();};
+	b.onclick=()=>{scope=key;topic.value='all';page=1;load();};
 	$('.spaces').append(b);
 }
 $('#fresh').href=$('#login').href=endpoint;
@@ -54,6 +55,16 @@ function details(label,values,doi=false) {
 	}
 	return d;
 }
+const topic=$('#topic');
+topic.add(option(t('topics'),'all'));
+topics.forEach((v,i)=>topic.add(option(v[language],i)));
+topic.add(option(t('unclassified'),'none'));
+topic.onchange=()=>{page=1;load();};
+function included(row) {
+	if(topic.value==='all') return true;
+	const hits=classify(row);
+	return topic.value==='none' ? hits.length===0 : hits.some(h=>String(h.index)===topic.value);
+}
 function article(r) {
 	const card=node('article'),meta=node('small'),check=node('input'),label=node('label');
 	card.tabIndex=-1;
@@ -66,6 +77,17 @@ function article(r) {
 		title.append(link);
 	} else title.textContent=link.textContent;
 	card.append(meta,title,node('p',r.author,'authors'));
+	const hits=classify(r);
+	if(hits.length) {
+		const tags=node('div',null,'tags');
+		for(const h of hits) {
+			const badge=node('button',topics[h.index][language]);
+			badge.title=t('reason')+' · '+h.match;badge.setAttribute('aria-label',badge.textContent+' · '+badge.title);
+			badge.onclick=()=>{topic.value=String(h.index);if(scope==='device') page=1;load();};
+			tags.append(badge);
+		}
+		card.append(tags);
+	}
 	if(r.doi) {
 		const copy=button(t('copy'),'copy');copy.hidden=true;copy.dataset.ok=t('copied');
 		card.append(node('code',r.doi),copy);
@@ -100,7 +122,9 @@ let viewer='', token='', rows=[], folderId='0';
 const bus=window.BroadcastChannel ? new BroadcastChannel('strates:'+location.pathname) : null;
 const info=$('#storage');
 const warn=()=>{info.textContent=t('errorLocal');};
+let generation=0;
 function lockView() {
+	generation++;
 	device.close();clearPrivate();rows=[];token=viewer='';
 	$('#secret').value='';info.textContent='';
 	form.elements.q.value='';folderId='0';page=1;
@@ -132,10 +156,10 @@ $('#unlock').onsubmit=async e=>{
 	const secret=$('#secret').value;
 	$('#secret').value='';
 	const account=viewer||device.last();
-	const sessionSignal=controller?.signal;
+	const attempt=generation;
 	try {
 		await device.unlock(account,secret,!!viewer);
-		if(sessionSignal?.aborted || (viewer && viewer!==account)){device.close();return;}
+		if(attempt!==generation || (viewer && viewer!==account)){device.close();return;}
 		controls();report(await device.snapshot());
 		if(scope==='device'||!viewer){scope='device';page=1;}
 		await load();
@@ -183,7 +207,7 @@ async function change(action,owner,csrf) {
 }
 function localData(data) {
 	const term=form.elements.q.value.toLocaleLowerCase();
-	const matches=data.items.filter(r=>[r.title,r.author,r.summary,r.doi,r.source_name]
+	const matches=data.items.filter(included).filter(r=>[r.title,r.author,r.summary,r.doi,r.source_name]
 		.some(v=>v?.toLocaleLowerCase().includes(term)));
 	const factor=form.elements.chron.value==='old'?1:-1;
 	matches.sort((a,b)=>factor*a.date.localeCompare(b.date));
@@ -252,7 +276,9 @@ async function load() {
 		if(lib) lexical=data.lexical;
 		form.elements.mode.hidden=!lib||!lexical;
 		status.textContent=!data.ready?t('off'):!data.items.length?t('empty'):local?t('device'):t('sync')+' '+new Date().toLocaleTimeString(language);
-		rows=data.items;
+		rows=local?data.items:data.items.filter(included);
+		$('#topic-label span').textContent=t(local?'localFilter':'current');
+		if(!local && topic.value!=='all') status.textContent+= ' · '+rows.length+' / '+data.items.length;
 		list.replaceChildren(...rows.map(article));
 		$('.actions').hidden=!rows.length;
 		$('#pager').hidden=!data.more&&page===1;
@@ -268,7 +294,7 @@ async function load() {
 	}
 }
 form.onsubmit=e=>{e.preventDefault();page=1;load();};
-form.onreset=()=>queueMicrotask(()=>{page=1;load();});
+form.onreset=()=>queueMicrotask(()=>{topic.value='all';page=1;load();});
 $('#prev').onclick=()=>{page--;load();scrollTo(0,0);};
 $('#next').onclick=()=>{page++;load();scrollTo(0,0);};
 $('#refresh').onclick=()=>load();
@@ -280,7 +306,7 @@ document.addEventListener('keydown',e=>{
 		active?.focus();
 	} else if(e.key==='m'||e.key==='s') active?.querySelector('[data-kind="'+(e.key==='m'?'read':'star')+'"]')?.click();
 });
-window.addEventListener('pagehide',()=>{device.close();$('#secret').value='';info.textContent='';clearPrivate();});
+window.addEventListener('pagehide',()=>{generation++;device.close();$('#secret').value='';info.textContent='';clearPrivate();});
 window.addEventListener('pageshow',e=>{if(e.persisted) load();});
 window.addEventListener('online',()=>load());
 window.addEventListener('beforeinstallprompt',e=>{
