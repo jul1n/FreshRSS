@@ -88,9 +88,49 @@ final class FreshExtension_veille_Controller extends FreshRSS_ActionController {
 		header('Content-Type: application/json; charset=utf-8');
 		header('X-Content-Type-Options: nosniff');
 		header('Cache-Control: private, no-store');
-		echo json_encode(['version'=>1,'csrf'=>FreshRSS_Auth::csrfToken(),'folders'=>$folders,
+		echo json_encode(['version'=>1,'owner'=>self::owner(),'csrf'=>FreshRSS_Auth::csrfToken(),'folders'=>$folders,
 			'ready'=>$v->archiveReady,'lexical'=>$v->wordsAvailable,'more'=>count($v->publications)>20,
 			'items'=>$items],JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+		exit;
+	}
+
+	private static function owner(): string {
+		return hash_hmac('sha256', 'strates-account:' . Minz_User::name(), FreshRSS_Context::systemConf()->salt);
+	}
+
+	/** Set the desired state. Replaying a confirmed change must not invert it. */
+	public function syncAction(): void {
+		header('Content-Type: application/json; charset=utf-8');
+		header('Cache-Control: private, no-store');
+		if (!Minz_Request::isPost() || !FreshRSS_Auth::isCsrfOk()
+			|| !is_string($_POST['owner'] ?? null) || !hash_equals(self::owner(), $_POST['owner'])) {
+			http_response_code(403);
+			exit;
+		}
+		$id = $_POST['id'] ?? null;
+		$kind = $_POST['kind'] ?? null;
+		$state = $_POST['state'] ?? null;
+		if (!is_string($id) || !preg_match('/^[0-9]{1,20}$/D', $id)
+			|| !in_array($kind,['read','star'],true) || !in_array($state,['0','1'],true)) {
+			http_response_code(400);
+			exit;
+		}
+		$dao = FreshRSS_Factory::createEntryDao();
+		$entry = $dao->searchById($id);
+		if ($entry === null) {
+			http_response_code(410);
+			echo '{"gone":true}';
+			exit;
+		}
+		$desired = $state === '1';
+		if (($kind === 'read' ? $entry->isRead() : $entry->isFavorite()) !== $desired) {
+			$updated = $kind === 'read' ? $dao->markRead($id,$desired) : $dao->markFavorite($id,$desired);
+			if ($updated === false) {
+				http_response_code(503);
+				exit;
+			}
+		}
+		echo '{"ok":true}';
 		exit;
 	}
 
