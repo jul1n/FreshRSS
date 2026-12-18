@@ -34,10 +34,18 @@ async function read(s,record) {
 	const bytes=await crypto.subtle.decrypt(encryption(s.owner,record.iv),s.key,record.bytes);
 	return JSON.parse(new TextDecoder().decode(bytes));
 }
-async function write(s,data) {
+async function write(s,data,changes=[]) {
 	const iv=random(12);
 	const bytes=await crypto.subtle.encrypt(encryption(s.owner,iv),s.key,encode(JSON.stringify(data)));
-	await storage('readwrite',store=>store.put({bytes,iv,salt:s.salt},s.owner));
+	if(session!==s && session!==null) throw Error();
+	await storage('readwrite',store=>{
+		for(const [id,value] of changes) {
+			const key=[s.owner,id];
+			if(value) store.put(value,key);
+			else store.delete(key);
+		}
+		return store.put({bytes,iv,salt:s.salt},s.owner);
+	});
 	return bytes.byteLength;
 }
 export const opened=()=>session?.owner;
@@ -59,7 +67,10 @@ export function unlock(owner,secret,create) {
 export function purge(owner) {
 	close();
 	return lock(async()=>{
-		await storage('readwrite',store=>store.delete(owner));
+		await storage('readwrite',store=>{
+			store.delete(IDBKeyRange.bound([owner],[owner,[]]));
+			return store.delete(owner);
+		});
 		if(last()===owner) localStorage.removeItem(namespace);
 	});
 }
@@ -71,9 +82,12 @@ function access(operation) {
 		if(!record){close();throw Error();}
 		const data=await read(s,record);
 		const before=data.queue.slice();
-		const changed=operation && await operation(data);
-		const size=changed ? await write(s,data) : record.bytes.byteLength;
-		return {...data,size,before};
+		const changes=[];
+		const changed=operation && await operation(data,changes,s);
+		const size=changed ? await write(s,data,changes) : record.bytes.byteLength;
+		if(session!==s) throw Error();
+		const content=data.items.reduce((n,r)=>n+(r.files||[]).reduce((a,b)=>a+b.size,0),0);
+		return {...data,size:size+content,before};
 	});
 }
 export const snapshot=()=>access();
@@ -83,7 +97,8 @@ export function remember(items) {
 		for(const item of items) {
 			const localKey=item.id ? 'rss:'+item.id : item.key;
 			if(!localKey) throw Error();
-			byKey.set(localKey,{...item,localKey});
+			const old=byKey.get(localKey);
+			byKey.set(localKey,{...item,localKey,note:old?.note,groups:old?.groups,quote:old?.quote,files:old?.files});
 		}
 		if(byKey.size>500) throw Error();
 		data.items=[...byKey.values()];
@@ -92,7 +107,10 @@ export function remember(items) {
 	});
 }
 export function remove(keys) {
-	return access(data=>{
+	return access((data,changes)=>{
+		for(const row of data.items) if(keys.includes(row.localKey)) {
+			for(const file of row.files||[]) changes.push([file.id]);
+		}
 		data.items=data.items.filter(x=>!keys.includes(x.localKey));
 		return true;
 	});
@@ -130,4 +148,48 @@ export function replay(owner,csrf) {
 		}
 		return changed;
 	});
+}
+
+export function preference(type,name,value) {
+	return access(data=>{
+		const next=(data[type]||[]).filter(v=>v.name!==name);
+		if(value) next.push({name,...value});
+		if(next.length>100) throw Error();
+		data[type]=next;
+		return true;
+	});
+}
+export function edit(key,fields) {
+	return access(data=>{
+		const row=data.items.find(x=>x.localKey===key);
+		if(!row) throw Error();
+		Object.assign(row,fields);
+		return true;
+	});
+}
+export function attach(key,blob,filename) {
+	return access(async(data,changes,s)=>{
+		const row=data.items.find(x=>x.localKey===key);
+		if(!row || (row.files||[]).length>=8) throw Error();
+		const id=crypto.randomUUID(),iv=random(12);
+		const bytes=await crypto.subtle.encrypt(encryption(s.owner+id,iv),s.key,await blob.arrayBuffer());
+		changes.push([id,{bytes,iv}]);
+		(row.files??=[]).push({id,name:filename.slice(0,128),type:blob.type,size:blob.size});
+		return true;
+	});
+}
+export function detach(key,id) {
+	return access((data,changes)=>{
+		const row=data.items.find(x=>x.localKey===key);
+		row.files=row.files.filter(f=>f.id!==id);
+		changes.push([id]);
+		return true;
+	});
+}
+export async function file(file) {
+	const s=session;
+	const record=await get([s.owner,file.id]);
+	const clear=await crypto.subtle.decrypt(encryption(s.owner+file.id,record.iv),s.key,record.bytes);
+	if(session!==s) throw Error();
+	return new Blob([clear],{type:file.type});
 }

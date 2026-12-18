@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08594e">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Strates · Veille</title>
 <link rel="manifest" href="./app.webmanifest">
 <link rel="icon" href="./icon.svg">
@@ -31,7 +31,7 @@
 </form>
 <details id="device">
 <summary data-t="device"></summary>
-<form id="unlock">
+<p data-t="privateHelp"></p><form id="unlock">
 <p data-t="hint"></p>
 <input data-t="phrase" id="secret" type="password" minlength="10" required autocomplete="off">
 <button class="btn btn-important" data-t="unlock"></button>
@@ -40,14 +40,24 @@
 <button id="lock" data-t="lock"></button></div>
 <button id="erase" data-t="erase" hidden></button>
 </details><p role="status" id="storage"></p>
+<div id="mine" hidden>
+<details><summary data-t="queries"></summary>
+<form id="searches"><input required maxlength="60" data-t="title"><button data-t="saveCurrent"></button></form>
+<div id="savedQueries"></div></details>
+<details><summary data-t="rules"></summary>
+<p data-t="ruleHelp"></p>
+<form id="rules"><input required maxlength="60" data-t="title"><textarea required maxlength="800" aria-label="Expressions"></textarea><button data-t="record"></button></form>
+<div id="savedRules"></div></details></div>
 <p class="keys" data-t="shortcuts"></p></aside>
 <div class="stream">
 <div class="actions" hidden><select id="switch-view" data-t="layout"></select>
 <button id="save" hidden data-t="save"></button><button id="remove" hidden data-t="remove"></button>
 <button id="offline" data-t="offline"></button><button id="export-ris" data-t="ris"></button></div>
 <p id="export-scope" data-t="scope" hidden></p>
-<label id="topic-label"><span data-t="current"></span> <select id="topic" data-t="topics"></select></label>
+<select id="group" data-t="allGroups" hidden></select><label id="topic-label"><span data-t="current"></span> <select id="topic" data-t="topics"></select></label>
 <p id="status" role="status"></p><a id="login" target="_blank" rel="noopener" data-t="login" hidden></a>
 <section class="papers"></section>
 <nav id="pager" hidden><button id="prev" data-t="prev"></button><span></span><button id="next" data-t="next"></button></nav>
-</div></div></main></body></html>
+</div></div><button id="up" hidden data-t="top"></button>
+<dialog id="reader"><header><button id="less" data-t="smaller"></button><button id="more" data-t="bigger"></button><button id="close" data-t="close"></button></header>
+<section></section><nav><button id="previousPaper" data-t="prev"></button><button id="nextPaper" data-t="next"></button></nav></dialog></main></body></html>

@@ -157,7 +157,7 @@ final class FreshExtension_veille_Controller extends FreshRSS_ActionController {
 			}
 		}
 		return ['image'=>str_starts_with($image,'https://') ? $image : null,
-			'pdf'=>str_starts_with($pdf,'https://') ? $pdf : null,'id'=>$entry->id(),'read'=>$entry->isRead(),'star'=>$entry->isFavorite(),'title'=>$title,'author'=>$decode($entry->author()),'source_name'=>$source,
+			'pdf'=>str_starts_with($pdf,'https://') ? $pdf : null,'id'=>$entry->id(),'read'=>$entry->isRead(),'star'=>$entry->isFavorite(),'title'=>$title,'author'=>$decode(implode('; ',$entry->authors())),'source_name'=>$source,
 			'published'=>$entry->date(true),'metadata'=>null,'link'=>$link,
 			'doi'=>str_starts_with($key,'doi:') ? substr($key,4) : null,
 			'summary'=>mb_substr(trim($decode(strip_tags($entry->content(false)))),0,4000),

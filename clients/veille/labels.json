@@ -310,5 +310,173 @@
   "localFilter": {
     "fr": "Filtre sur les notices enregistrées",
     "en": "Filter saved items"
+  },
+  "publisher": {
+    "fr": "Éditeur",
+    "en": "Publisher"
+  },
+  "volume": {
+    "fr": "Volume",
+    "en": "Volume"
+  },
+  "issue": {
+    "fr": "Numéro",
+    "en": "Issue"
+  },
+  "article-number": {
+    "fr": "N° d’article",
+    "en": "Article number"
+  },
+  "language": {
+    "fr": "Langue",
+    "en": "Language"
+  },
+  "type": {
+    "fr": "Type",
+    "en": "Type"
+  },
+  "issn": {
+    "fr": "ISSN",
+    "en": "ISSN"
+  },
+  "published-online": {
+    "fr": "En ligne",
+    "en": "Online"
+  },
+  "published-print": {
+    "fr": "Impression",
+    "en": "Print"
+  },
+  "orcid": {
+    "fr": "ORCID",
+    "en": "ORCID"
+  },
+  "update": {
+    "fr": "Mise à jour déclarée",
+    "en": "Reported update"
+  },
+  "science": {
+    "fr": "Détails bibliographiques",
+    "en": "Bibliographic details"
+  },
+  "openPDF": {
+    "fr": "Ouvrir le PDF",
+    "en": "Open PDF"
+  },
+  "annotate": {
+    "fr": "Collections et notes",
+    "en": "Collections and notes"
+  },
+  "groups": {
+    "fr": "Collections séparées par une virgule",
+    "en": "Comma-separated collections"
+  },
+  "note": {
+    "fr": "Note personnelle",
+    "en": "Personal note"
+  },
+  "quote": {
+    "fr": "Extrait à surligner",
+    "en": "Text to highlight"
+  },
+  "capture": {
+    "fr": "Utiliser la sélection",
+    "en": "Use selection"
+  },
+  "record": {
+    "fr": "Enregistrer",
+    "en": "Save"
+  },
+  "done": {
+    "fr": "Enregistré",
+    "en": "Saved"
+  },
+  "attach": {
+    "fr": "Images et PDF hors ligne",
+    "en": "Offline images and PDFs"
+  },
+  "rights": {
+    "fr": "Fichiers autorisés uniquement. Images 5 Mio, PDF 24 Mio, 8 fichiers par notice. Un téléchargement contacte le site source.",
+    "en": "Authorized files only. Images 5 MiB, PDF 24 MiB, up to 8 per item. Downloading contacts the original site."
+  },
+  "delete": {
+    "fr": "Supprimer",
+    "en": "Delete"
+  },
+  "mediaError": {
+    "fr": "Fichier inaccessible, trop volumineux ou incompatible. Essayez un fichier local autorisé.",
+    "en": "File unavailable, too large or incompatible. Try an authorized local file."
+  },
+  "image": {
+    "fr": "Enregistrer l’image",
+    "en": "Save image"
+  },
+  "pdf": {
+    "fr": "Télécharger le PDF",
+    "en": "Download PDF"
+  },
+  "queries": {
+    "fr": "Recherches enregistrées",
+    "en": "Saved searches"
+  },
+  "rules": {
+    "fr": "Mes règles thématiques",
+    "en": "My topic rules"
+  },
+  "ruleHelp": {
+    "fr": "Une expression par ligne. Une correspondance suffit. 100 règles locales maximum.",
+    "en": "One phrase per line. Any match applies. Up to 100 local rules."
+  },
+  "run": {
+    "fr": "Relancer",
+    "en": "Run"
+  },
+  "title": {
+    "fr": "Nom",
+    "en": "Name"
+  },
+  "allGroups": {
+    "fr": "Toutes les collections",
+    "en": "All collections"
+  },
+  "saveCurrent": {
+    "fr": "Mémoriser les filtres actuels",
+    "en": "Save current filters"
+  },
+  "privateHelp": {
+    "fr": "Déverrouillez le stockage local pour conserver des recherches, règles, notes et documents.",
+    "en": "Unlock local storage for saved searches, rules, notes and files."
+  },
+  "edit": {
+    "fr": "Modifier",
+    "en": "Edit"
+  },
+  "bigger": {
+    "fr": "Agrandir",
+    "en": "Larger"
+  },
+  "smaller": {
+    "fr": "Réduire",
+    "en": "Smaller"
+  },
+  "top": {
+    "fr": "Haut de page",
+    "en": "Back to top"
+  },
+  "focus": {
+    "fr": "Lecture",
+    "en": "Reader"
+  },
+  "close": {
+    "fr": "Fermer",
+    "en": "Close"
+  },
+  "confirmRemove": {
+    "fr": "Retirer les notices sélectionnées avec leurs notes et fichiers locaux ?",
+    "en": "Remove selected items and their notes and files?"
+  },
+  "replace": {
+    "fr": "Remplacer cet élément ?",
+    "en": "Replace this item?"
   }
 }

@@ -88,3 +88,25 @@ small label { display:block; font-size:.78rem; font-weight:400; margin:.4rem 0; 
 .tags { display:flex; flex-wrap:wrap; gap:.3rem; margin:.6rem 0; }
 .tags button { color:var(--accent); background:transparent; font-size:.8rem; padding:.35rem .65rem; border-radius:2rem; }
 #topic-label { font-size:.85rem; display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+#reader { width:min(42rem,92vw); max-height:90dvh; border:none; border-radius:1rem; color:var(--ink); background:var(--card); line-height:1.75; padding:0 1.25rem 1rem; }
+#reader::backdrop { background:#091e29ab; }
+#reader header { position:sticky; top:0; background:var(--card); padding:.75rem 0; }
+#reader header button:last-child { margin-left:auto; }
+#reader section p { white-space:pre-line; }
+#reader.large section { font-size:1.3rem; }
+#reader section { overflow-wrap:anywhere; }
+#reader h2 { font-size:1.35em; }
+#up { position:fixed; bottom:1rem; right:1rem; z-index:2; box-shadow:0 2px 8px #0002; }
+#mine button,.editor button,.media button { margin:.25rem; overflow-wrap:anywhere; }
+#mine { font-size:.9rem; }
+textarea,.editor input { width:100%; max-width:100%; font:inherit; border:1px solid var(--line); padding:.65rem; border-radius:.6rem; color:var(--ink); background:var(--card); margin-bottom:.45rem; }
+textarea { min-height:6rem; resize:vertical; }
+.media img { display:block; max-width:100%; max-height:55vh; object-fit:contain; }
+.media p { font-size:.9rem; }
+#group { margin-bottom:.7rem; }
+@media(max-width:700px) {
+	#research .spaces { position:sticky; top:0; z-index:1; background:var(--paper); flex-wrap:nowrap; padding-top:.35rem; }
+	#research article { scroll-margin-top:5rem; }
+	#research .btn,#research button { min-height:44px; }
+	#reader { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; border-radius:0; }
+}

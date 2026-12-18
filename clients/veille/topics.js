@@ -10,3 +10,12 @@ export function classify(item) {
 		return match?[{index,match}]:[];
 	});
 }
+
+const builtIn=topics.length;
+export function customRules(rules=[]) {
+	topics.splice(builtIn);
+	for(const rule of rules) {
+		const words=rule.words.split('|').map(normalize).filter(Boolean);
+		topics.push({fr:rule.name,en:rule.name,words});
+	}
+}
