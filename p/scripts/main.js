@@ -1997,13 +1997,22 @@ function init_actualize() {
 		const scope = currentGet ? '&get=' + encodeURIComponent(currentGet) : '';
 		req.open('POST', './?c=javascript&a=actualize' + scope, true);
 		req.responseType = 'json';
+		const retryableFailure = () => {
+			context.ajax_loading = false;
+			auto = skipCategories = false;
+			nbCategoriesFirstRound = 0;
+			document.getElementById('actualizeProgress')?.remove();
+			badAjax(false);
+		};
+		req.timeout = 60000;
+		req.onabort = req.onerror = req.ontimeout = retryableFailure;
 		req.onload = function (e) {
 			if (this.status != 200) {
-				return badAjax(false);
+				return retryableFailure();
 			}
 			const json = xmlHttpRequestJson(this);
-			if (!json) {
-				return badAjax(false);
+			if (!json || !Array.isArray(json.feeds) || !Array.isArray(json.categories)) {
+				return retryableFailure();
 			}
 			if (auto && json.categories.length < 1 && json.feeds.length < 1) {
 				auto = false;
