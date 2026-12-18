@@ -1,0 +1,8 @@
+{
+  "name":"Veille Mobile",
+  "entrypoint":"VeilleMobile",
+  "author":"Veille Mobile contributors",
+  "version":"0.2.0",
+  "description":"Mobile reader with optional research archive.",
+  "type":"user"
+}

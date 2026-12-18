@@ -1,0 +1,85 @@
+<?php
+declare(strict_types=1);
+/** @var VeilleMobileView $this */
+$h = static fn($s) => htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$t = static fn(string $k) => VeilleMobileLabels::get($k);
+$page = max(1, min(100000, Minz_Request::paramInt('page')));
+$q = mb_substr(Minz_Request::paramString('q', plaintext: true), 0, 256);
+$mode = $this->wordsAvailable && Minz_Request::paramString('mode') === 'words' ? 'words' : 'literal';
+$year = Minz_Request::paramInt('year');
+$sort = Minz_Request::paramString('chron') === 'old' ? 'old' : 'recent';
+$doiOnly = (int)Minz_Request::paramBoolean('doiOnly');
+$scope = $this->scope;
+$link = static fn(int $p) => _url('veille', 'index', 'scope', $scope, 'q', $q, 'mode', $mode, 'page', $p, 'year', $year ?: '', 'chron', $sort, 'doiOnly', $doiOnly);
+?>
+<!doctype html>
+<html lang="<?= $h(Minz_Translate::language()) ?>">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<title><?= $t($scope) ?> · <?= $t('reader') ?></title>
+<link rel="stylesheet" href="<?= VeilleMobileExtension::$css ?>" />
+<script defer src="<?= VeilleMobileExtension::$js ?>"></script>
+</head>
+<body><main id="research" data-csrf="<?= $h(FreshRSS_Auth::csrfToken()) ?>">
+<header><strong><?= $t('reader') ?></strong><a href="<?= _url('index','index') ?>">FreshRSS ↗</a></header>
+<nav class="spaces">
+<?php foreach (['feeds','unread','stars','library'] as $tab) { ?>
+<a <?= $tab === $scope ? 'aria-current="page"' : '' ?> href="<?= _url('veille','index','scope',$tab) ?>"><?= $t($tab) ?></a>
+<?php } ?>
+</nav>
+<h1><?= $t($scope) ?></h1>
+<?php if (!$this->archiveReady) { ?><p><?= $t('off') ?></p><?php } else { ?>
+<form method="get">
+<input type="hidden" name="scope" value="<?= $scope ?>" /><input type="hidden" name="c" value="veille" /><input type="hidden" name="a" value="index" />
+<input type="search" maxlength="256" name="q" value="<?= $h($q) ?>" aria-label="<?= $t($scope === 'library' ? 'search' : 'rssquery') ?>" placeholder="<?= $t($scope === 'library' ? 'search' : 'rssquery') ?>" />
+<?php if ($this->wordsAvailable) { ?><select name="mode" aria-label="<?= $t('find') ?>">
+<option value="literal"><?= $t('literal') ?></option>
+<option value="words" <?= $mode === 'words' ? 'selected' : '' ?>><?= $t('lexical') ?></option></select><?php } ?>
+<?php if ($scope === "library") { ?><input type="number" name="year" min="1000" max="9998" value="<?= $year ?: '' ?>" aria-label="<?= $t('year') ?>" placeholder="<?= $t('year') ?>" />
+<?php } ?><select name="chron" aria-label="<?= $t('order') ?>"><option value="recent"><?= $t('recent') ?></option><option value="old" <?= $sort === 'old' ? 'selected' : '' ?>><?= $t('old') ?></option></select>
+<?php if ($scope === "library") { ?><label><input type="checkbox" name="doiOnly" value="1" <?= $doiOnly ? 'checked' : '' ?> /> <?= $t('doiOnly') ?></label><?php } ?>
+<button class="btn btn-important"><?= $t('find') ?></button>
+<a href="<?= _url('veille','index','scope',$scope) ?>"><?= $t('clear') ?></a>
+</form>
+<?php if (!$this->publications) { ?><p><?= $t('empty') ?></p><?php } else { ?>
+<div class="actions">
+<select hidden id="switch-view" aria-label="<?= $t('layout') ?>">
+<?php foreach (['cards','list','magazine','table'] as $layout) { ?><option value="<?= $layout ?>"><?= $t($layout) ?></option><?php } ?>
+</select>
+<button class="btn" hidden id="offline"><?= $t('offline') ?></button>
+<button class="btn" hidden id="export-ris"><?= $t('ris') ?></button>
+</div>
+<p id="export-scope" hidden><?= $t('scope') ?></p>
+<section class="papers">
+<?php foreach (array_slice($this->publications,0,20) as $r) {
+	$m = $r['metadata'];
+	$date = $m['published'] ?? (empty($r['published']) ? '' : gmdate('Y-m-d',(int)$r['published']));
+	$url = preg_match('~^https?://~i', $r['link']) ? $r['link'] : '';
+?>
+<article>
+<small><label hidden><input type="checkbox" class="pick" /> <?= $t('pick') ?></label> <time><?= $h($date) ?></time> · <span><?= $h($r['source_name']) ?></span></small>
+<h2><?php if ($url !== '') { ?><a href="<?= $h($url) ?>" rel="noreferrer noopener" target="_blank"><?= $h($r['title']) ?></a><?php } else { echo $h($r['title']); } ?></h2>
+<p class="authors"><?= $h($r['author']) ?></p>
+<?php if ($r['doi']) { ?><code><?= $h($r['doi']) ?></code>
+<button class="btn copy" hidden data-ok="<?= $t('copied') ?>"><?= $t('copy') ?></button><?php } ?>
+<?php if (isset($r['id'])) { foreach (['read'=>['mark','unmark'],'star'=>['star','unstar']] as $type=>$labels) { ?>
+<button hidden class="btn change" data-id="<?= $h($r['id']) ?>" data-kind="<?= $type ?>" data-state="<?= (int)$r[$type] ?>" data-on="<?= $t($labels[1]) ?>" data-off="<?= $t($labels[0]) ?>" data-error="<?= $t('failed') ?>"><?= $t($labels[(int)$r[$type]]) ?></button>
+<?php } } ?>
+<button class="btn speak" hidden data-stop="<?= $t('stop') ?>"><?= $t('read') ?></button>
+<?php if ($r['summary']) { ?><p class="abstract"><?= $h($r['summary']) ?></p><?php } ?>
+<details><summary><?= $t('sources') ?> (<?= count($r['sources']) ?>)</summary>
+<?php foreach ($r['sources'] as $s) { ?><p><?= $h($s['source_name']) ?> · <?= $h($s['title']) ?></p><?php } ?></details>
+<?php if (!empty($m['reference_dois'])) { ?>
+<details><summary><?= $t('refs') ?> (<?= count($m['reference_dois']) ?>)</summary>
+<?php foreach ($m['reference_dois'] as $id) { ?><p><a rel="noreferrer noopener" target="_blank" href="https://doi.org/<?= str_replace('%2F','/',rawurlencode($id)) ?>"><?= $h($id) ?></a></p><?php } ?></details>
+<?php } ?>
+</article>
+<?php } ?>
+</section>
+<nav><?php if ($page > 1) { ?><a class="btn" href="<?= $link($page-1) ?>"><?= $t('prev') ?></a><?php } ?>
+<?= $t('page') ?> <?= $page ?>
+<?php if (count($this->publications)>20) { ?><a class="btn" href="<?= $link($page+1) ?>"><?= $t('next') ?></a><?php } ?></nav>
+<?php } } ?>
+</main></body></html>
