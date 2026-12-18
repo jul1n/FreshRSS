@@ -12,6 +12,7 @@
 	<?php } ?>
 
 	<?php if (FreshRSS_Auth::hasAccess()) { ?>
+	<?php if (FreshRSS_Auth::accessNeedsLogin()) { ?><a class="btn" href="<?= _url('research', 'index') ?>"><?= FreshRSS_ResearchLabels::get('name') ?></a><?php } ?>
 	<div id="nav_menu_actions" class="group">
 		<?php
 			$states = [

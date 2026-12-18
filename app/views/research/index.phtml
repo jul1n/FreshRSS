@@ -1,0 +1,55 @@
+<?php
+declare(strict_types=1);
+/** @var FreshRSS_View $this */
+$h = static fn($s) => htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$t = static fn(string $k) => FreshRSS_ResearchLabels::get($k);
+$page = max(1, min(100000, Minz_Request::paramInt('page')));
+$q = mb_substr(Minz_Request::paramString('q', plaintext: true), 0, 256);
+$mode = $this->wordsAvailable && Minz_Request::paramString('mode') === 'words' ? 'words' : 'literal';
+$link = static fn(int $p) => _url('research', 'index', 'q', $q, 'mode', $mode, 'page', $p);
+?>
+<main class="post" id="research">
+<h1><?= $t('name') ?></h1>
+<?php if (!$this->archiveReady) { ?><p><?= $t('off') ?></p><?php } else { ?>
+<form method="get">
+<input type="hidden" name="c" value="research" /><input type="hidden" name="a" value="index" />
+<input type="search" maxlength="256" name="q" value="<?= $h($q) ?>" aria-label="<?= $t('search') ?>" placeholder="<?= $t('search') ?>" />
+<?php if ($this->wordsAvailable) { ?><select name="mode" aria-label="<?= $t('find') ?>">
+<option value="literal"><?= $t('literal') ?></option>
+<option value="words" <?= $mode === 'words' ? 'selected' : '' ?>><?= $t('lexical') ?></option></select><?php } ?>
+<button class="btn btn-important"><?= $t('find') ?></button>
+<a href="<?= _url('research','index') ?>"><?= $t('clear') ?></a>
+</form>
+<?php if (!$this->publications) { ?><p><?= $t('empty') ?></p><?php } else { ?>
+<div class="actions">
+<button class="btn" hidden id="switch-view" data-list="<?= $t('list') ?>" data-cards="<?= $t('cards') ?>"><?= $t('list') ?></button>
+<button class="btn" hidden id="export-ris"><?= $t('ris') ?></button>
+</div>
+<section class="papers">
+<?php foreach (array_slice($this->publications,0,20) as $r) {
+	$m = $r['metadata'];
+	$date = $m['published'] ?? (empty($r['published']) ? '' : gmdate('Y-m-d',(int)$r['published']));
+	$url = preg_match('~^https?://~i', $r['link']) ? $r['link'] : '';
+?>
+<article>
+<small><time><?= $h($date) ?></time> · <span><?= $h($r['source_name']) ?></span></small>
+<h2><?php if ($url !== '') { ?><a href="<?= $h($url) ?>" rel="noreferrer noopener" target="_blank"><?= $h($r['title']) ?></a><?php } else { echo $h($r['title']); } ?></h2>
+<p class="authors"><?= $h($r['author']) ?></p>
+<?php if ($r['doi']) { ?><code><?= $h($r['doi']) ?></code>
+<button class="btn copy" hidden data-ok="<?= $t('copied') ?>"><?= $t('copy') ?></button><?php } ?>
+<button class="btn speak" hidden data-stop="<?= $t('stop') ?>"><?= $t('read') ?></button>
+<?php if ($r['summary']) { ?><p class="abstract"><?= $h($r['summary']) ?></p><?php } ?>
+<details><summary><?= $t('sources') ?> (<?= count($r['sources']) ?>)</summary>
+<?php foreach ($r['sources'] as $s) { ?><p><?= $h($s['source_name']) ?> · <?= $h($s['title']) ?></p><?php } ?></details>
+<?php if (!empty($m['reference_dois'])) { ?>
+<details><summary><?= $t('refs') ?> (<?= count($m['reference_dois']) ?>)</summary>
+<?php foreach ($m['reference_dois'] as $id) { ?><p><a rel="noreferrer noopener" target="_blank" href="https://doi.org/<?= str_replace('%2F','/',rawurlencode($id)) ?>"><?= $h($id) ?></a></p><?php } ?></details>
+<?php } ?>
+</article>
+<?php } ?>
+</section>
+<nav><?php if ($page > 1) { ?><a class="btn" href="<?= $link($page-1) ?>"><?= $t('prev') ?></a><?php } ?>
+<?= $t('page') ?> <?= $page ?>
+<?php if (count($this->publications)>20) { ?><a class="btn" href="<?= $link($page+1) ?>"><?= $t('next') ?></a><?php } ?></nav>
+<?php } } ?>
+</main>

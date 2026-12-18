@@ -5,6 +5,10 @@ declare(strict_types=1);
  * @phpstan-import-type ExtensionFullMetadata from FreshRSS_extension_Controller
  */
 class FreshRSS_View extends Minz_View {
+	/** @var list<array<string,mixed>> */
+	public array $publications = [];
+	public bool $archiveReady = false;
+	public bool $wordsAvailable = false;
 
 	// Main views
 	/** @var callable */

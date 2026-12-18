@@ -1,0 +1,82 @@
+{
+  "name": {
+    "fr": "Bibliothèque",
+    "en": "Library"
+  },
+  "find": {
+    "fr": "Rechercher",
+    "en": "Search"
+  },
+  "literal": {
+    "fr": "Fragment ou DOI",
+    "en": "Substring or DOI"
+  },
+  "lexical": {
+    "fr": "Mots et expressions",
+    "en": "Words and phrases"
+  },
+  "prev": {
+    "fr": "Précédent",
+    "en": "Previous"
+  },
+  "next": {
+    "fr": "Suivant",
+    "en": "Next"
+  },
+  "empty": {
+    "fr": "Aucune publication trouvée",
+    "en": "No matching publications"
+  },
+  "off": {
+    "fr": "Archive indisponible. Demandez son activation à votre administrateur.",
+    "en": "Archive unavailable. Ask your administrator to enable it."
+  },
+  "sources": {
+    "fr": "Provenances",
+    "en": "Sources"
+  },
+  "refs": {
+    "fr": "Références avec DOI",
+    "en": "References with DOI"
+  },
+  "copy": {
+    "fr": "Copier le DOI",
+    "en": "Copy DOI"
+  },
+  "copied": {
+    "fr": "DOI copié",
+    "en": "DOI copied"
+  },
+  "list": {
+    "fr": "Liste",
+    "en": "List"
+  },
+  "cards": {
+    "fr": "Cartes",
+    "en": "Cards"
+  },
+  "read": {
+    "fr": "Écouter",
+    "en": "Listen"
+  },
+  "stop": {
+    "fr": "Arrêter",
+    "en": "Stop"
+  },
+  "ris": {
+    "fr": "Exporter la page en RIS",
+    "en": "Export page as RIS"
+  },
+  "page": {
+    "fr": "Page",
+    "en": "Page"
+  },
+  "clear": {
+    "fr": "Effacer",
+    "en": "Clear"
+  },
+  "search": {
+    "fr": "Titre, auteur, résumé ou DOI",
+    "en": "Title, author, abstract or DOI"
+  }
+}
