@@ -79,3 +79,9 @@ small label { display:block; font-size:.78rem; font-weight:400; margin:.4rem 0; 
 	#research .actions>* { font-size:.82rem; padding:.45rem; }
 	#research select { min-width:0; }
 }
+#storage { white-space:pre-line; font-size:.88rem; color:var(--accent); }
+#device { border-block:1px solid var(--line); padding-block:.35rem; }
+#device button { margin:.2rem 0; }
+#device form p { font-size:.85rem; margin:.25rem 0; }
+#research .spaces { flex-wrap:wrap; }
+#tools { display:flex; flex-wrap:wrap; gap:.3rem; }

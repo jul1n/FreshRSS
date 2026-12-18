@@ -188,8 +188,8 @@
     "en": "Loading…"
   },
   "network": {
-    "fr": "Connexion indisponible. Les fichiers HTML exportés restent lisibles hors ligne.",
-    "en": "Offline. Exported HTML files remain readable."
+    "fr": "Hors ligne. Déverrouillez vos notices sur cet appareil.",
+    "en": "Offline. Unlock your saved items on this device."
   },
   "shortcuts": {
     "fr": "J / K · parcourir   / · rechercher   S · favori   M · lu",
@@ -218,5 +218,77 @@
   "selected": {
     "fr": "Sélection",
     "en": "Selection"
+  },
+  "device": {
+    "fr": "Sur cet appareil",
+    "en": "On this device"
+  },
+  "unlock": {
+    "fr": "Activer ou déverrouiller",
+    "en": "Enable or unlock"
+  },
+  "lock": {
+    "fr": "Verrouiller",
+    "en": "Lock"
+  },
+  "erase": {
+    "fr": "Effacer le stockage local",
+    "en": "Erase device storage"
+  },
+  "phrase": {
+    "fr": "Phrase locale · 10 caractères minimum",
+    "en": "Local passphrase · 10 characters minimum"
+  },
+  "hint": {
+    "fr": "Sur un appareil personnel, créez une phrase distincte de votre mot de passe. Sans elle, les données locales sont irrécupérables. Limite de 500 notices.",
+    "en": "Use a personal device and a separate passphrase. Local data cannot be recovered without it. Limit of 500 items."
+  },
+  "forget": {
+    "fr": "Effacer les notices et les actions en attente de ce compte sur cet appareil ?",
+    "en": "Delete this account’s saved items and pending actions on this device?"
+  },
+  "exit": {
+    "fr": "Se déconnecter et supprimer toutes les copies locales du compte, y compris les actions non envoyées ?",
+    "en": "Sign out and delete this account’s local copies, including unsent changes?"
+  },
+  "save": {
+    "fr": "Enregistrer hors ligne",
+    "en": "Save offline"
+  },
+  "remove": {
+    "fr": "Retirer la sélection",
+    "en": "Remove selection"
+  },
+  "pending": {
+    "fr": "En attente",
+    "en": "Pending"
+  },
+  "missing": {
+    "fr": "Articles disparus",
+    "en": "Articles no longer available"
+  },
+  "saved": {
+    "fr": "Notices locales",
+    "en": "Local items"
+  },
+  "stored": {
+    "fr": "Dernier enregistrement",
+    "en": "Last saved"
+  },
+  "syncNow": {
+    "fr": "Synchroniser",
+    "en": "Sync now"
+  },
+  "errorLocal": {
+    "fr": "Stockage inaccessible. Vérifiez la phrase, la limite de 500 notices et l’espace disponible.",
+    "en": "Storage unavailable. Check your passphrase, the 500 item limit and available storage."
+  },
+  "connect": {
+    "fr": "Reconnectez-vous à FreshRSS pour synchroniser.",
+    "en": "Sign in to FreshRSS again to sync."
+  },
+  "kb": {
+    "fr": "Ko",
+    "en": "KB"
   }
 }

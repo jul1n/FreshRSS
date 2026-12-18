@@ -1,3 +1,4 @@
+import * as device from './device.js';
 import {bind} from './actions.js';
 import {endpoint} from './config.js';
 
@@ -30,7 +31,7 @@ for (const el of document.querySelectorAll('[data-t]')) {
 	} else el.textContent=text;
 }
 for(const v of ['cards','list','magazine','table']) $('#switch-view').add(option(t(v),v));
-for(const key of ['feeds','unread','stars','library']) {
+for(const key of ['feeds','unread','stars','library','device']) {
 	const b=button(t(key),'tab');
 	b.dataset.key=key;
 	b.onclick=()=>{scope=key;page=1;load();};
@@ -95,19 +96,115 @@ function clearPrivate() {
 	$('#research').removeAttribute('data-csrf');$('#logout input').value='';
 	form.elements.folder.replaceChildren(option(t('all'),0));
 }
+let viewer='', token='', rows=[], folderId='0';
+const bus=window.BroadcastChannel ? new BroadcastChannel('strates:'+location.pathname) : null;
+const info=$('#storage');
+const warn=()=>{info.textContent=t('errorLocal');};
+function lockView() {
+	device.close();clearPrivate();rows=[];token=viewer='';
+	$('#secret').value='';info.textContent='';
+	form.elements.q.value='';folderId='0';page=1;
+	$('#tools').hidden=true;$('#unlock').hidden=false;
+	$('#save').hidden=$('#remove').hidden=true;
+	status.textContent=t('connect');
+}
+if(bus) bus.onmessage=e=>{
+	if(e.data===viewer || e.data===device.opened()) lockView();
+};
+function report(data) {
+	if(!data || !device.opened()) return;
+	info.textContent=[t('saved')+' '+data.items.length+' · '+Math.ceil(data.size/1024)+' '+t('kb'),
+		t('pending')+' '+data.queue.length,
+		data.gone?t('missing')+' '+data.gone:'',
+		data.saved?t('stored')+' '+new Date(data.saved).toLocaleString(language):'',
+		data.synced?t('sync')+' '+new Date(data.synced).toLocaleString(language):''].filter(Boolean).join('\n');
+}
+function controls() {
+	const unlocked=!!device.opened();
+	$('#unlock').hidden=unlocked;
+	$('#tools').hidden=!unlocked;
+	$('#erase').hidden=!unlocked && !(viewer && viewer===device.last());
+	$('#save').hidden=!unlocked||scope==='device';
+	$('#remove').hidden=!unlocked||scope!=='device';
+}
+$('#unlock').onsubmit=async e=>{
+	e.preventDefault();
+	const secret=$('#secret').value;
+	$('#secret').value='';
+	const account=viewer||device.last();
+	const sessionSignal=controller?.signal;
+	try {
+		await device.unlock(account,secret,!!viewer);
+		if(sessionSignal?.aborted || (viewer && viewer!==account)){device.close();return;}
+		controls();report(await device.snapshot());
+		if(scope==='device'||!viewer){scope='device';page=1;}
+		await load();
+	} catch {warn();}
+};
+$('#lock').onclick=()=>{lockView();controls();};
+$('#erase').onclick=async()=>{
+	const account=device.opened()||viewer;
+	if(!account||!confirm(t('forget'))) return;
+	try {await device.purge(account);bus?.postMessage(account);lockView();controls();} catch {warn();}
+};
+$('#logout').onsubmit=async e=>{
+	e.preventDefault();
+	const account=viewer;
+	if(!account) return;
+	if((device.opened()||device.last()===account) && !confirm(t('exit'))) return;
+	const csrf=token;
+	controller?.abort();
+	try {
+		if(window.indexedDB && navigator.locks) await device.purge(account);
+		bus?.postMessage(account);lockView();
+		$('#logout input').value=csrf;
+		$('#logout').submit();
+	} catch {warn();}
+};
+$('#sync').onclick=()=>load();
+const selected=()=>rows.filter((_,i)=>list.children[i]?.querySelector('.pick:checked'));
+$('#save').onclick=async()=>{
+	const picks=selected();
+	try {report(await device.remember(picks.length?picks:rows));} catch {warn();}
+};
+$('#remove').onclick=async()=>{
+	const keys=selected().map(x=>x.localKey);
+	if(!keys.length) return;
+	try {report(await device.remove(keys));page=1;await load();} catch {warn();}
+};
+async function change(action,owner,csrf) {
+	if(!owner) throw Error();
+	if(device.opened()===owner) {
+		report(await device.enqueue(owner,action));
+		report(await device.replay(owner,csrf));
+	} else if(!csrf || await device.send(owner,csrf,action)!=='ok') throw Error();
+	const row=rows.find(x=>x.id===action.id);
+	if(row) row[action.kind]=action.state==='1';
+}
+function localData(data) {
+	const term=form.elements.q.value.toLocaleLowerCase();
+	const matches=data.items.filter(r=>[r.title,r.author,r.summary,r.doi,r.source_name]
+		.some(v=>v?.toLocaleLowerCase().includes(term)));
+	const factor=form.elements.chron.value==='old'?1:-1;
+	matches.sort((a,b)=>factor*a.date.localeCompare(b.date));
+	page=Math.min(page,Math.max(1,Math.ceil(matches.length/20)));
+	return {items:matches.slice((page-1)*20,page*20),more:page*20<matches.length,ready:true,folders:[]};
+}
 async function load() {
-	const lib=scope==='library', folder=form.elements.folder.value||'0';
-	clearPrivate();
+	const lib=scope==='library', local=scope==='device';
+	if(!form.elements.folder.hidden) folderId=form.elements.folder.value||'0';
+	const folder=folderId;
+	clearPrivate();rows=[];
 	controller=new AbortController();
 	const {signal}=controller;
 	$('h1').textContent=t(scope);
 	for(const b of document.querySelectorAll('.tab')) b.setAttribute('aria-pressed',String(b.dataset.key===scope));
-	form.elements.folder.hidden=lib;
+	form.elements.folder.hidden=lib||local;
 	form.elements.year.hidden=form.elements.year.disabled=!lib;
 	form.elements.doiOnly.parentElement.hidden=!lib;
 	form.elements.mode.hidden=!lib||!lexical;
-	form.elements.q.placeholder=t(lib?'search':'rssquery');
-	const params=new URLSearchParams({c:'veille',a:'data',scope,page,q:form.elements.q.value,chron:form.elements.chron.value});
+	form.elements.q.placeholder=t(lib||local?'search':'rssquery');
+	const params=new URLSearchParams({c:'veille',a:'data',scope:local?'feeds':scope,page:local?1:page,q:local?'':form.elements.q.value,chron:form.elements.chron.value});
 	if(lib) {
 		if(form.elements.year.value) params.set('year',form.elements.year.value);
 		if(form.elements.doiOnly.checked) params.set('doiOnly','1');
@@ -115,28 +212,59 @@ async function load() {
 	} else params.set('folder',folder);
 	status.textContent=t('loading');$('#login').hidden=true;
 	try {
-		const res=await fetch(endpoint+'?'+params,{signal,cache:'no-store',redirect:'error'});
-		if(!res.ok) throw new Error();
-		const data=await res.json();
-		if(signal.aborted) return;
-		if(data.version!==1 || !data.csrf) throw new Error();
-		$('#research').dataset.csrf=$('#logout input').value=data.csrf;
-		$('#logout').hidden=false;
+		let data;
+		if(!local || navigator.onLine) {
+			let res;
+			try {
+				res=await fetch(endpoint+'?'+params,{signal:AbortSignal.any([signal,AbortSignal.timeout(10000)]),cache:'no-store',redirect:'error'});
+			} catch {
+				if(!local || signal.aborted) throw Error();
+			}
+			if(res) {
+				if(!res.ok || !res.headers.get('content-type')?.includes('application/json')) {
+					if(!signal.aborted) lockView();
+					throw Error();
+				}
+				data=await res.json();
+				if(signal.aborted) return;
+				if(data.version!==1 || !data.csrf || !data.owner) throw Error();
+				if((viewer && viewer!==data.owner)||(device.opened() && device.opened()!==data.owner)) {
+					lockView();controls();scope='feeds';load();return;
+				}
+				viewer=data.owner;token=data.csrf;
+				$('#logout input').value=token;$('#logout').hidden=false;
+			}
+		}
+		controls();
+		if(device.opened()) {
+			const stored=(data && await device.replay(viewer,token)) || await device.snapshot();
+			if(signal.aborted) return;
+			report(stored);
+			if(local) data=localData(stored);
+			else for(const row of data.items) {
+				for(const action of stored.before) if(row.id===action.id) row[action.kind]=action.state==='1';
+			}
+		} else if(local) {
+			$('#device').open=true;status.textContent=t('unlock');return;
+		}
 		for(const f of data.folders) form.elements.folder.add(option(f.name,f.id));
 		form.elements.folder.value=folder;
 		if(lib) lexical=data.lexical;
 		form.elements.mode.hidden=!lib||!lexical;
-		status.textContent=!data.ready?t('off'):!data.items.length?t('empty'):t('sync')+' '+new Date().toLocaleTimeString(language);
-		list.replaceChildren(...data.items.map(article));
-		$('.actions').hidden=!data.items.length;
+		status.textContent=!data.ready?t('off'):!data.items.length?t('empty'):local?t('device'):t('sync')+' '+new Date().toLocaleTimeString(language);
+		rows=data.items;
+		list.replaceChildren(...rows.map(article));
+		$('.actions').hidden=!rows.length;
 		$('#pager').hidden=!data.more&&page===1;
 		$('#pager span').textContent=t('page')+' '+page;
 		$('#prev').disabled=page===1;$('#next').disabled=!data.more;
-		$('#research').dataset.folder=lib?'archive':folder;
-		if(data.items.length) bind(endpoint,signal);
+		$('#research').dataset.folder=lib?'archive':local?'device':folder;
+		const owner=local?device.opened():viewer, csrf=token;
+		if(rows.length) bind(signal,a=>change(a,owner,csrf));
 	} catch {
 		if(signal.aborted) return;
 		clearPrivate();status.textContent=t(navigator.onLine?'failed':'network');$('#login').hidden=false;
+		if(!navigator.onLine && !local && device.last()){scope='device';page=1;load();}
 	}
 }
 form.onsubmit=e=>{e.preventDefault();page=1;load();};
@@ -152,9 +280,9 @@ document.addEventListener('keydown',e=>{
 		active?.focus();
 	} else if(e.key==='m'||e.key==='s') active?.querySelector('[data-kind="'+(e.key==='m'?'read':'star')+'"]')?.click();
 });
-window.addEventListener('pagehide',clearPrivate);
+window.addEventListener('pagehide',()=>{device.close();$('#secret').value='';info.textContent='';clearPrivate();});
 window.addEventListener('pageshow',e=>{if(e.persisted) load();});
-window.addEventListener('online',load);
+window.addEventListener('online',()=>load());
 window.addEventListener('beforeinstallprompt',e=>{
 	e.preventDefault();$('#install').hidden=false;
 	$('#install').onclick=()=>{e.prompt();$('#install').hidden=true;};

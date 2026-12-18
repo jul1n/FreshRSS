@@ -29,9 +29,21 @@
 <select name="chron" data-t="order"><option value="recent" data-t="recent"></option><option value="old" data-t="old"></option></select>
 <button class="btn btn-important" data-t="find"></button><button type="reset" data-t="clear"></button>
 </form>
+<details id="device">
+<summary data-t="device"></summary>
+<form id="unlock">
+<p data-t="hint"></p>
+<input data-t="phrase" id="secret" type="password" minlength="10" required autocomplete="off">
+<button class="btn btn-important" data-t="unlock"></button>
+</form>
+<div id="tools" hidden><button id="sync" data-t="syncNow"></button>
+<button id="lock" data-t="lock"></button></div>
+<button id="erase" data-t="erase" hidden></button>
+</details><p role="status" id="storage"></p>
 <p class="keys" data-t="shortcuts"></p></aside>
 <div class="stream">
 <div class="actions" hidden><select id="switch-view" data-t="layout"></select>
+<button id="save" hidden data-t="save"></button><button id="remove" hidden data-t="remove"></button>
 <button id="offline" data-t="offline"></button><button id="export-ris" data-t="ris"></button></div>
 <p id="export-scope" data-t="scope" hidden></p>
 <p id="status" role="status"></p><a id="login" target="_blank" rel="noopener" data-t="login" hidden></a>

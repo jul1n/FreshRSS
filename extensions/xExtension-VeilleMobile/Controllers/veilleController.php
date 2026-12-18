@@ -79,6 +79,7 @@ final class FreshExtension_veille_Controller extends FreshRSS_ActionController {
 		$items = [];
 		foreach (array_slice($v->publications,0,20) as $row) {
 			$item = array_intersect_key($row, array_flip(['id','title','author','source_name','summary','doi','read','star']));
+			$item['key'] = isset($row['work_key']) ? hash('sha256', $row['work_key']) : null;
 			$item['date'] = $row['metadata']['published'] ?? (empty($row['published']) ? '' : gmdate('Y-m-d',(int)$row['published']));
 			$item['link'] = preg_match('~^https?://~i',$row['link']) ? $row['link'] : '';
 			$item['sources'] = array_column($row['sources'],'source_name');

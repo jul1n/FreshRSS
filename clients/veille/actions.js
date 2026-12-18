@@ -1,20 +1,15 @@
 'use strict';
-export function bind(endpoint,signal) {
+export function bind(signal,change) {
 	const root = document.querySelector('#research');
 	const papers = root?.querySelector('.papers');
 	if (!papers) return;
 	for (const b of root.querySelectorAll('.change')) {
 		b.hidden = false;
 		b.onclick = async () => {
-			const read = b.dataset.kind === 'read';
 			const state = b.dataset.state === '1' ? '0' : '1';
-			const body = new URLSearchParams({_csrf:root.dataset.csrf, id:b.dataset.id,
-				[read ? 'is_read' : 'is_favorite']:state});
 			b.disabled = true;
 			try {
-				const response = await fetch(endpoint + '?c=entry&ajax=1&a=' + (read ? 'read' : 'bookmark'),
-					{method:'POST', body, redirect:'error', credentials:'same-origin'});
-				if (!response.ok) throw new Error();
+				await change({id:b.dataset.id,kind:b.dataset.kind,state});
 				b.dataset.state = state;
 				b.textContent = state === '1' ? b.dataset.on : b.dataset.off;
 			} catch {
