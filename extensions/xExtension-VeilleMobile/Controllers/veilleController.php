@@ -83,6 +83,12 @@ final class FreshExtension_veille_Controller extends FreshRSS_ActionController {
 			$item['date'] = $row['metadata']['published'] ?? (empty($row['published']) ? '' : gmdate('Y-m-d',(int)$row['published']));
 			$item['link'] = preg_match('~^https?://~i',$row['link']) ? $row['link'] : '';
 			$item['sources'] = array_column($row['sources'],'source_name');
+			$item['science'] = array_intersect_key($row['metadata'] ?? [],array_flip([
+				'publisher','volume','issue','page','article-number','published-online','published-print',
+				'orcid','issn','language','type','updates','relation',
+			]));
+			$item['image'] = $row['image'] ?? null;
+			$item['pdf'] = $row['pdf'] ?? null;
 			$item['refs'] = $row['metadata']['reference_dois'] ?? [];
 			$items[] = $item;
 		}
@@ -142,7 +148,16 @@ final class FreshExtension_veille_Controller extends FreshRSS_ActionController {
 		$key = VeilleMobilePublication::key(0,$entry->guid(),$link);
 		$title = $decode($entry->title());
 		$source = parse_url($link,PHP_URL_HOST) ?: 'RSS';
-		return ['id'=>$entry->id(),'read'=>$entry->isRead(),'star'=>$entry->isFavorite(),'title'=>$title,'author'=>$decode($entry->author()),'source_name'=>$source,
+		$image = $decode($entry->thumbnail()['url'] ?? '');
+		$pdf = preg_match('~\.pdf(?:[?#]|$)~i',$link) ? $link : '';
+		foreach ($entry->enclosures() as $file) {
+			if (($file['type'] ?? '') === 'application/pdf') {
+				$pdf = $decode($file['url']);
+				break;
+			}
+		}
+		return ['image'=>str_starts_with($image,'https://') ? $image : null,
+			'pdf'=>str_starts_with($pdf,'https://') ? $pdf : null,'id'=>$entry->id(),'read'=>$entry->isRead(),'star'=>$entry->isFavorite(),'title'=>$title,'author'=>$decode($entry->author()),'source_name'=>$source,
 			'published'=>$entry->date(true),'metadata'=>null,'link'=>$link,
 			'doi'=>str_starts_with($key,'doi:') ? substr($key,4) : null,
 			'summary'=>mb_substr(trim($decode(strip_tags($entry->content(false)))),0,4000),
