@@ -1,10 +1,43 @@
-# Strates 0.3 · Remplacer Feedly sur Android et ordinateur
+# Strates 0.4 · Lecture hors ligne et classement technique
+
+18 décembre 2026 · [Branche mobile](https://github.com/jul1n/FreshRSS/tree/mobile) · Version de développement
+
+## Mise à jour depuis la version 0.3
+
+Mettre à jour ensemble le dossier public veille et l’extension xExtension-VeilleMobile. Conserver le chemin de l’API dans config.js si le serveur utilise un chemin personnalisé. Fermer tous les onglets du lecteur puis le rouvrir en ligne pour laisser le nouveau service worker prendre la main. Aucun changement du cœur FreshRSS. Le serveur requiert l’authentification active et la même origine HTTPS que le lecteur. Les instructions d’installation et le comparatif de départ figurent ci-dessous.
+
+## Préparer une lecture dans le train
+
+1. Sur un appareil personnel, ouvrir « Sur cet appareil ». Créer une phrase locale de dix caractères ou plus, longue, unique et distincte du mot de passe du serveur. L’utiliser pour chaque déverrouillage local. La phrase reste en mémoire pendant la dérivation de clé. Le client ne l’envoie pas au serveur.
+2. Ouvrir Flux ou Bibliothèque. Cocher les notices puis choisir « Enregistrer hors ligne ». Sans sélection, la page affichée est enregistrée. Vérifier le nombre de notices et le volume chiffré. La limite choisie pour ce lot est de 500 notices par compte et appareil.
+3. Revenir sur « Sur cet appareil ». Sans réseau, le dernier espace local utilisé sur ce navigateur est proposé. La phrase est requise après rechargement. Rechercher un terme, choisir un thème ou changer de vue. Les extraits RSS sont limités à 4 000 caractères. Les résumés scientifiques dépendent des métadonnées fournies. Les images, les PDF et les pages des éditeurs ne sont pas téléchargés.
+4. Les boutons lu et favori concernent les articles RSS disposant d’un identifiant FreshRSS. L’espace déverrouillé conserve les actions dans la file locale. L’état souhaité le plus récent remplace les demandes précédentes du même type pour le même article. Après reconnexion, garder le lecteur ouvert et vérifier que le compteur revient à zéro. Utiliser Synchroniser si nécessaire. Une session expirée peut nécessiter une nouvelle connexion.
+5. Pour laisser les copies sur cet appareil, utiliser Verrouiller. Ce bouton ferme l’espace local sans fermer la session FreshRSS. Le bouton Déconnexion de Strates efface le stockage local du compte après confirmation, y compris les actions restantes. Les téléchargements HTML et RIS restent sur le disque. Une déconnexion via un autre client ne supprime pas à distance le stockage du navigateur.
+
+## Fonctionnement et limites
+
+- IndexedDB contient un enregistrement chiffré par compte. Le navigateur dérive la clé par PBKDF2-SHA256 avec sel aléatoire et 600 000 itérations puis utilise AES-GCM. Le dernier identifiant opaque et les préférences d’affichage restent dans le stockage local. Les réponses API et jetons anti-CSRF sont exclus du cache du service worker. La fonctionnalité suppose Web Crypto, IndexedDB et Web Locks.
+- Un oubli de phrase implique la suppression des copies locales et leur recréation depuis le compte connecté. Le stockage navigateur peut être évincé. La sauvegarde durable reste celle du serveur.
+- Le serveur contrôle la session, le jeton anti-CSRF et l’identité du compte à chaque écriture. Une action en attente peut remplacer un choix effectué sur un autre appareil. Un article déjà purgé est comptabilisé comme disparu. Aucune synchronisation en arrière-plan lorsque le navigateur est fermé.
+- Les 18 thèmes dans topics.json sont modifiables. La règle recherche des expressions en français et anglais dans le titre et l’extrait, en ignorant accents, casse et ponctuation. Plusieurs thèmes peuvent correspondre. Le survol d’une étiquette donne le terme normalisé. Les étiquettes sont des suggestions locales, sans écriture de tags dans FreshRSS. En ligne, le filtre agit sur les 20 notices de la page. Hors ligne, il agit sur toutes les notices enregistrées. Les sigles et termes génériques peuvent produire des faux positifs.
+
+## Contrôles ciblés
+
+Chromium avec données de test et API simulée. Enregistrement, blocage réseau, modification d’un favori, rechargement sans aucune requête réseau aboutie, déverrouillage, reprise de la file et changement de compte. Une action a été envoyée à la reconnexion. Vérification PHP séparée sur une copie SQLite avec un article fictif. Le même état appliqué deux fois a conservé le favori. Un identifiant de compte erroné a reçu HTTP 403. Ces contrôles ne remplacent pas une validation complète avec sessions réelles, Android et le VPS.
+
+## Suite
+
+Priorités restantes : cache des images autorisées, synchronisation entre plusieurs appareils et gestion des conflits, indexation thématique de la bibliothèque entière, annotations et collections, documents PDF et autorisations MCP distantes. L’audit de performance global est différé.
+
+---
+
+# Annexe historique · Comparatif et installation 0.3
 
 18 décembre 2026 · Branche [mobile](https://github.com/jul1n/FreshRSS/tree/mobile) · Nom de travail provisoire
 
 ## Décision
 
-Option B. Une interface web statique et installable, un adaptateur JSON dans l’extension utilisateur Veille Mobile et les sessions FreshRSS. Le lecteur et le serveur se mettent à jour séparément. La version 0.3 demande encore une origine HTTPS commune et l’extension. Un serveur FreshRSS qui offre uniquement l’API Google Reader ne suffit pas. Le client ne collecte aucun mot de passe.
+Option B. Une interface web statique et installable, un adaptateur JSON dans l’extension utilisateur Veille Mobile et les sessions FreshRSS. Le lecteur et le serveur se mettent à jour séparément. La version 0.3 demande encore une origine HTTPS commune et l’extension. Un serveur FreshRSS qui offre uniquement l’API Google Reader ne suffit pas. La connexion FreshRSS reste gérée par le serveur.
 
 Le serveur conserve ses écrans, ses dossiers, ses comptes, ses flux et les états de lecture. L’extension fournit les données et l’archive optionnelle. L’interface de secours 0.2 reste disponible. Aucun nouveau framework ni compilation du client. L’objectif de réduction de taille porte sur la partie mobile. Les sources sont issues du prototype FreshRSS sous AGPL, sans reprise de code Android.
 
